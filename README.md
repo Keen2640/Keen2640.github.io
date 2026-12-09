@@ -1,6 +1,6 @@
-# anikethsriramoju.com
+# keen2640.github.io
 
-Personal site for Aniketh Sriramoju: CS at UT Dallas, computer vision, ML and full-stack software.
+Personal site for Aniketh Sriramoju, live at https://keen2640.github.io: CS at UT Dallas, computer vision, ML and full-stack software.
 
 Built with React, TypeScript, Vite and [Motion](https://motion.dev). The hero is a canvas half-court drawn like a
 computer-vision overlay (tracked player IDs, ball and rim detections, a perspective-mapped court). Visitors can grab
@@ -33,27 +33,29 @@ The email address is hidden until `profile.email` in `src/data.ts` is set.
 
 ## Deploy
 
-Every push to `main` builds the site and publishes it with GitHub Pages (`.github/workflows/deploy.yml`).
-It's live at https://keen2640.github.io/anikethsriramoju.com/ until the custom domain is connected.
+Every push to `main` builds the site and publishes it with GitHub Pages (`.github/workflows/deploy.yml`) at
+https://keen2640.github.io.
 
-### Connecting anikethsriramoju.com
+### Files that must keep their URLs
 
-1. Buy the domain at any registrar (Cloudflare, Porkbun, Namecheap, Squarespace...).
-2. In the registrar's DNS settings, add:
-   - four `A` records for `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - a `CNAME` record for `www` pointing to `keen2640.github.io`
-3. Point Pages at the domain and rebuild, so the base path switches from `/anikethsriramoju.com/` to `/`:
+This repo is also the web origin registered for the ember-gs Tesla Fleet API app, so `public/` carries:
 
-   ```bash
-   gh api -X PUT repos/Keen2640/anikethsriramoju.com/pages -f cname=anikethsriramoju.com
-   gh workflow run deploy.yml -R Keen2640/anikethsriramoju.com
-   ```
+- `public/.well-known/appspecific/com.tesla.3p.public-key.pem`: the app's public key, which Tesla fetches
+- `public/callback/index.html`: the OAuth callback page
+- `public/ember-gs/index.html`: the old ember-gs landing page
 
-4. Once GitHub has issued the certificate (usually within an hour of DNS resolving), enforce HTTPS:
+Don't move or rename them.
 
-   ```bash
-   gh api -X PUT repos/Keen2640/anikethsriramoju.com/pages -F https_enforced=true
-   ```
+### Optional: a custom domain
 
-Optional but recommended: verify the domain under GitHub **Settings → Pages → Verified domains**, so no other
-account can claim it.
+A domain such as anikethsriramoju.com costs about $10–12 a year at a registrar. After buying one, add four `A`
+records for `@` (`185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`) and a `CNAME` for
+`www` pointing to `keen2640.github.io`, then:
+
+```bash
+gh api -X PUT repos/Keen2640/Keen2640.github.io/pages -f cname=anikethsriramoju.com
+gh workflow run deploy.yml -R Keen2640/Keen2640.github.io
+```
+
+Note that this moves the Tesla key and callback to the new domain too, so the Tesla app's allowed origin would
+need updating.
