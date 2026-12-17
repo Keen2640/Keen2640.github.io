@@ -20,8 +20,8 @@ and ticks it here in the same PR. Add new ideas at the bottom.
 ## Backlog
 
 ### Quality and reliability
-- [ ] PR check workflow: run `npm ci`, `npm run lint`, `npm run build` on every pull request (deploy stays main-only)
-- [ ] Playwright smoke test in that workflow: page loads, no console errors, every nav link resolves, the Tesla key URL and `/callback/` still return 200 in the built `dist/`
+- [x] PR check workflow: run `npm ci`, `npm run lint`, `npm run build` on every pull request (deploy stays main-only)
+- [x] Playwright smoke test in that workflow: page loads, no console errors, every nav link resolves, the Tesla key URL and `/callback/` still return 200 in the built `dist/`
 - [ ] Accessibility pass with axe-core: fix every serious/critical issue; visible focus styles; skip-to-content link
 - [ ] Lazy-load MediaPipe only when "Play with your hand" is turned on; measure bundle size before/after in the PR
 - [ ] Lighthouse (mobile) ≥ 95 for performance, accessibility, best practices and SEO; record scores in the PR
