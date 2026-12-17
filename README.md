@@ -14,7 +14,18 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # static site in dist/
 npm run preview  # serve the build locally
+npm run smoke    # after a build: browser smoke test of dist/ (see below)
 ```
+
+## Checks on every pull request
+
+`.github/workflows/pr-checks.yml` runs `npm run lint`, `npm run build` and `npm run smoke` on each PR.
+The smoke test (`scripts/smoke.mjs`) serves `dist/` and checks in Chromium, at 375 px and 1280 px in light
+and dark mode, that the page loads without console errors, every `#section` link has a target, nothing is
+cut off at the screen edge (the page clips horizontal overflow, so a too-wide element would otherwise
+disappear silently), there are no serious or critical axe-core accessibility violations, the first Tab
+press reveals the skip link and focused links show an outline, and the Tesla key, `/callback/` and
+`/ember-gs/` URLs still resolve.
 
 ## Where the content comes from
 
