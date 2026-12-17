@@ -2,6 +2,8 @@
 //   - the page loads with no console errors or uncaught exceptions
 //   - every in-page nav link (#id) points at an element that exists
 //   - nothing is cut off at the viewport edge at phone (375 px) and desktop (1280 px) widths, light and dark
+//   - accessibility: no serious or critical axe-core violations (WCAG 2.x A/AA rules), the first
+//     Tab press reveals the skip link on screen, and focused links show a visible outline
 //   - the URLs other systems depend on still resolve: the Tesla Fleet API public key,
 //     the OAuth callback page and the old ember-gs page (see README, "Files that must keep their URLs")
 //
@@ -9,6 +11,7 @@
 // Set PW_CHROMIUM=/path/to/chrome to use a specific browser binary.
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { extname, join, normalize } from 'node:path'
 import { chromium } from 'playwright'
 
@@ -43,6 +46,8 @@ const server = createServer(async (req, res) => {
 })
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
 const base = `http://127.0.0.1:${server.address().port}`
+
+const AXE_SOURCE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 const failures = []
 const fail = (msg) => failures.push(msg)
@@ -105,6 +110,50 @@ try {
       await page.close()
     }
   }
+
+  // Accessibility. Reduced motion so axe sees settled colors, not mid-fade frames
+  // (the site honours prefers-reduced-motion), after scrolling so lazy sections render.
+  for (const width of [375, 1280]) {
+    const label = `a11y ${width}px`
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await page.waitForTimeout(500)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(300)
+    await page.addScriptTag({ content: AXE_SOURCE })
+    const violations = await page.evaluate(async () => {
+      const r = await window.axe.run(document, { resultTypes: ['violations'] })
+      return r.violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .map((v) => ({ id: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }))
+    })
+    for (const v of violations) fail(`${label}: [${v.impact}] ${v.id}: ${v.help} (e.g. ${v.targets.join(', ')})`)
+
+    // Keyboard: the first Tab lands on the skip link and moves it on screen
+    // (the :focus style lands on the next frame, so wait for it instead of reading instantly)
+    await page.keyboard.press('Tab')
+    const onScreen = () => {
+      const r = document.activeElement?.getBoundingClientRect()
+      return !!r && r.left >= 0 && r.right <= window.innerWidth && r.top >= 0
+    }
+    const visible = await page.waitForFunction(onScreen, null, { timeout: 1000 }).then(() => true, () => false)
+    const skip = { cls: await page.evaluate(() => String(document.activeElement?.className ?? '')), onScreen: visible }
+    if (!String(skip.cls).includes('skip')) fail(`${label}: first Tab focuses "${skip.cls}", not the skip link`)
+    else if (!skip.onScreen) fail(`${label}: skip link is focused but not visible on screen`)
+
+    // Keyboard: a focused link shows a visible focus outline
+    await page.keyboard.press('Tab')
+    await page.waitForTimeout(100)
+    const outline = await page.evaluate(() => {
+      const cs = getComputedStyle(document.activeElement)
+      return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) || 0, shadow: cs.boxShadow }
+    })
+    if ((outline.style === 'none' || outline.width === 0) && outline.shadow === 'none') {
+      fail(`${label}: the second focusable element shows no focus outline`)
+    }
+    await page.close()
+  }
 } finally {
   await browser.close()
   server.close()
@@ -115,4 +164,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log('smoke test passed: 4 viewports, nav links, Tesla key, /callback/, /ember-gs/')
+console.log('smoke test passed: 4 viewports, nav links, accessibility (axe + keyboard), Tesla key, /callback/, /ember-gs/')

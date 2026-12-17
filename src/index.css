@@ -7,7 +7,7 @@
   --line-2: rgba(255, 255, 255, 0.14);
   --text: #e9edf3;
   --dim: #9aa3b2;
-  --mute: #6b7382;
+  --mute: #7a8292; /* >= 4.5:1 on every surface (was #6b7382, 4.17:1 on --bg) */
   --accent: #ff7a3d;
   --accent-2: #ffb07a;
   --lime: #c6f36b;
