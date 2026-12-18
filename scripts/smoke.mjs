@@ -4,6 +4,9 @@
 //   - nothing is cut off at the viewport edge at phone (375 px) and desktop (1280 px) widths, light and dark
 //   - accessibility: no serious or critical axe-core violations (WCAG 2.x A/AA rules), the first
 //     Tab press reveals the skip link on screen, and focused links show a visible outline
+//   - performance: the first visit downloads no third-party resources and not the MediaPipe
+//     bundle; that only loads when "Play with your hand" is pressed
+//   - hand tracking failing (CDN unreachable) shows a fallback message announced to screen readers
 //   - the URLs other systems depend on still resolve: the Tesla Fleet API public key,
 //     the OAuth callback page and the old ember-gs page (see README, "Files that must keep their URLs")
 //
@@ -52,7 +55,11 @@ const AXE_SOURCE = await readFile(createRequire(import.meta.url).resolve('axe-co
 const failures = []
 const fail = (msg) => failures.push(msg)
 
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {})
+// Fake camera so the hand-tracking path can run headless
+const browser = await chromium.launch({
+  ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+})
 try {
   // Files that other systems fetch by URL
   for (const [path, mustContain] of [
@@ -154,6 +161,40 @@ try {
     }
     await page.close()
   }
+
+  // Performance guard: a normal visit must not fetch the MediaPipe bundle (~150 kB) or anything off-site.
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    const urls = []
+    page.on('request', (r) => urls.push(r.url()))
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await page.waitForTimeout(500)
+    for (const u of urls) {
+      if (!u.startsWith(base)) fail(`first visit requested a third-party resource: ${u}`)
+      else if (/vision_bundle/.test(u)) fail('first visit downloaded the MediaPipe bundle; it should load only on demand')
+    }
+    await page.close()
+  }
+
+  // Hand tracking with the model CDN unreachable: the page must say so, in an announced alert,
+  // and the ball game must keep working with mouse/touch.
+  {
+    const ctx = await browser.newContext({ permissions: ['camera'] })
+    const page = await ctx.newPage()
+    page.on('pageerror', (e) => fail(`hand tracking fallback: uncaught exception: ${e.message}`))
+    await page.route((u) => !u.href.startsWith(base), (r) => r.abort())
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    const lazyLoaded = page.waitForRequest((r) => /vision_bundle/.test(r.url()), { timeout: 5000 }).then(
+      () => true,
+      () => false,
+    )
+    await page.click('button.hand-btn')
+    if (!(await lazyLoaded)) fail('pressing "Play with your hand" did not load the MediaPipe bundle')
+    const alert = await page.waitForSelector('.stage-error[role="alert"]', { timeout: 8000 }).catch(() => null)
+    if (!alert) fail('hand tracking failed without an announced (role="alert") message')
+    await ctx.close()
+  }
 } finally {
   await browser.close()
   server.close()
@@ -164,4 +205,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log('smoke test passed: 4 viewports, nav links, accessibility (axe + keyboard), Tesla key, /callback/, /ember-gs/')
+console.log('smoke test passed: 4 viewports, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, Tesla key, /callback/, /ember-gs/')

@@ -24,8 +24,10 @@ The smoke test (`scripts/smoke.mjs`) serves `dist/` and checks in Chromium, at 3
 and dark mode, that the page loads without console errors, every `#section` link has a target, nothing is
 cut off at the screen edge (the page clips horizontal overflow, so a too-wide element would otherwise
 disappear silently), there are no serious or critical axe-core accessibility violations, the first Tab
-press reveals the skip link and focused links show an outline, and the Tesla key, `/callback/` and
-`/ember-gs/` URLs still resolve.
+press reveals the skip link and focused links show an outline, a first visit downloads nothing off-site and
+not the ~150 kB MediaPipe bundle (it loads only when "Play with your hand" is pressed), hand tracking that
+can't load shows an announced fallback message, and the Tesla key, `/callback/` and `/ember-gs/` URLs still
+resolve.
 
 ## Where the content comes from
 

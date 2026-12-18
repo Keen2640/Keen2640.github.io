@@ -243,7 +243,11 @@ export function CourtStage() {
           {hand === 'on' ? 'Stop camera' : hand === 'starting' ? 'Starting…' : 'Play with your hand'}
         </button>
       </div>
-      {hand === 'error' && <p className="stage-error">{error}</p>}
+      {hand === 'error' && (
+        <p className="stage-error" role="alert">
+          {error}
+        </p>
+      )}
       {hand !== 'on' && hand !== 'error' && (
         <p className="stage-note">Hand tracking runs in your browser; no video leaves your device.</p>
       )}
