@@ -24,3 +24,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Smoke test the built site
         run: npm run smoke
+      - name: Lighthouse budget (mobile, median of 3 runs)
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          npm run lighthouse
