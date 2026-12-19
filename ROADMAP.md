@@ -24,7 +24,7 @@ and ticks it here in the same PR. Add new ideas at the bottom.
 - [x] Playwright smoke test in that workflow: page loads, no console errors, every nav link resolves, the Tesla key URL and `/callback/` still return 200 in the built `dist/`
 - [x] Accessibility pass with axe-core: fix every serious/critical issue; visible focus styles; skip-to-content link
 - [x] Lazy-load MediaPipe only when "Play with your hand" is turned on. It already was (dynamic `import()` in `handTracker.ts`); verified in the browser and now guarded by the smoke test. Hand-tracking errors are announced to screen readers.
-- [ ] Lighthouse (mobile) ≥ 95 for performance, accessibility, best practices and SEO; record scores in the PR
+- [x] Lighthouse (mobile) ≥ 95 for performance, accessibility, best practices and SEO; record scores in the PR. Measured 98-100 / 100 / 100 / 100; `npm run lighthouse` now enforces a budget on every PR.
 
 ### Content
 - [ ] ember-gs case-study page (`/projects/ember-gs`): the herding problem, the 2025 full-year results and the 2023 emergency replay, using the charts and numbers from the ember-gs repo (`docs/FLEET.md`, `results/`)

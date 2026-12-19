@@ -12,43 +12,12 @@
 //
 // Run after `npm run build`:  npm run smoke
 // Set PW_CHROMIUM=/path/to/chrome to use a specific browser binary.
-import { createServer } from 'node:http'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { extname, join, normalize } from 'node:path'
 import { chromium } from 'playwright'
+import { serveDist } from './serve-dist.mjs'
 
-const DIST = new URL('../dist/', import.meta.url).pathname
-const TYPES = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm', '.txt': 'text/plain',
-  '.pem': 'application/x-pem-file', '.woff2': 'font/woff2', '.task': 'application/octet-stream',
-}
-
-async function resolveFile(urlPath) {
-  const safe = normalize(decodeURIComponent(urlPath.split('?')[0])).replace(/^(\.\.[/\\])+/, '')
-  let file = join(DIST, safe)
-  if (!file.startsWith(DIST)) return null
-  try {
-    if ((await stat(file)).isDirectory()) file = join(file, 'index.html')
-    await stat(file)
-    return file
-  } catch {
-    return null
-  }
-}
-
-const server = createServer(async (req, res) => {
-  const file = await resolveFile(req.url ?? '/')
-  if (!file) {
-    res.writeHead(404).end('not found')
-    return
-  }
-  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
-  res.end(await readFile(file))
-})
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
-const base = `http://127.0.0.1:${server.address().port}`
+const { base, close: closeServer } = await serveDist()
 
 const AXE_SOURCE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
@@ -197,7 +166,7 @@ try {
   }
 } finally {
   await browser.close()
-  server.close()
+  closeServer()
 }
 
 if (failures.length) {

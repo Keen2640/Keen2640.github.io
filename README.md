@@ -15,11 +15,15 @@ npm run dev      # http://localhost:5173
 npm run build    # static site in dist/
 npm run preview  # serve the build locally
 npm run smoke    # after a build: browser smoke test of dist/ (see below)
+npm run lighthouse  # after a build: Lighthouse budget, mobile, median of 3 runs (needs CHROME_PATH)
 ```
 
 ## Checks on every pull request
 
-`.github/workflows/pr-checks.yml` runs `npm run lint`, `npm run build` and `npm run smoke` on each PR.
+`.github/workflows/pr-checks.yml` runs `npm run lint`, `npm run build`, `npm run smoke` and `npm run lighthouse` on each PR.
+The Lighthouse budget (`scripts/lighthouse.mjs`) fails a PR if the median mobile score drops below 90 for
+performance or 95 for accessibility, best practices or SEO. It serves `dist/` gzip-compressed like GitHub Pages,
+so the simulated slow network sees the same bytes real visitors download.
 The smoke test (`scripts/smoke.mjs`) serves `dist/` and checks in Chromium, at 375 px and 1280 px in light
 and dark mode, that the page loads without console errors, every `#section` link has a target, nothing is
 cut off at the screen edge (the page clips horizontal overflow, so a too-wide element would otherwise
