@@ -33,6 +33,15 @@ not the ~150 kB MediaPipe bundle (it loads only when "Play with your hand" is pr
 can't load shows an announced fallback message, and the Tesla key, `/callback/` and `/ember-gs/` URLs still
 resolve.
 
+## Pages
+
+- `/`: the portfolio (`index.html`, `src/App.tsx`)
+- `/projects/ember-gs/`: the ember-gs case study (`projects/ember-gs/index.html`, `src/case/`). Every number is in
+  `src/case/emberGsData.ts`, each with the file in the ember-gs repo it comes from; the charts in
+  `public/projects/ember-gs/` are that repo's `docs/img/` SVGs.
+
+Each page is a separate Vite entry (`vite.config.ts`), and the smoke test checks all of them.
+
 ## Where the content comes from
 
 All text lives in `src/data.ts`. Every claim comes from Aniketh's resume, and the NextRun numbers come from the

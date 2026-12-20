@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -6,4 +7,13 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: process.env.BASE_PATH || '/',
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      // One HTML entry per page: the portfolio and each case study.
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        emberGs: fileURLToPath(new URL('./projects/ember-gs/index.html', import.meta.url)),
+      },
+    },
+  },
 })

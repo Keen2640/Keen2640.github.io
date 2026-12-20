@@ -27,7 +27,7 @@ and ticks it here in the same PR. Add new ideas at the bottom.
 - [x] Lighthouse (mobile) ≥ 95 for performance, accessibility, best practices and SEO; record scores in the PR. Measured 98-100 / 100 / 100 / 100; `npm run lighthouse` now enforces a budget on every PR.
 
 ### Content
-- [ ] ember-gs case-study page (`/projects/ember-gs`): the herding problem, the 2025 full-year results and the 2023 emergency replay, using the charts and numbers from the ember-gs repo (`docs/FLEET.md`, `results/`)
+- [x] ember-gs case-study page (`/projects/ember-gs`): the herding problem, the 2025 full-year results and the 2023 emergency replay, using the charts and numbers from the ember-gs repo (`docs/FLEET.md`, `results/`)
 - [ ] llm-engine project card once that repo has a working CPU forward pass (link the benchmark, not plans)
 - [ ] NextRun case-study page built from the numbers already in `src/data.ts`
 - [ ] "Notes" section: short engineering write-ups taken from project engineering logs (e.g. "Why net load, not demand, predicts grid emergencies")

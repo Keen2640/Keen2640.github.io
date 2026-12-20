@@ -253,11 +253,20 @@ function Links({ p }: { p: Project }) {
   if (!p.links.length) return null
   return (
     <div className="p-links">
-      {p.links.map((l) => (
-        <a key={l.href} href={l.href} target="_blank" rel="noreferrer" aria-label={`${p.name} ${l.label.toLowerCase()} on GitHub`}>
-          {l.label} <Arrow />
-        </a>
-      ))}
+      {p.links.map((l) => {
+        const external = /^https?:/.test(l.href)
+        const where = external ? (l.href.includes('github.com') ? ' on GitHub' : '') : ''
+        return (
+          <a
+            key={l.href}
+            href={l.href}
+            {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+            aria-label={`${p.name} ${l.label.toLowerCase()}${where}`}
+          >
+            {l.label} <Arrow />
+          </a>
+        )
+      })}
     </div>
   )
 }
