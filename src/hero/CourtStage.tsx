@@ -4,12 +4,13 @@ import { HAND_CONNECTIONS, HandTracker, type HandFrame } from './handTracker'
 
 type HandState = 'off' | 'starting' | 'on' | 'error'
 
+// The court is always drawn on its dark "broadcast" frame, in both site themes.
 const COLORS = {
-  line: 'rgba(214, 222, 235, 0.42)',
-  accent: '#ff7a3d',
-  teamA: '#c6f36b',
-  teamB: '#7cc4ff',
-  text: '#e9edf3',
+  line: 'rgba(236, 232, 222, 0.34)',
+  accent: '#f26b1d',
+  teamA: '#ece8de',
+  teamB: '#8fb3cf',
+  text: '#ece8de',
 }
 
 export function CourtStage() {
@@ -53,6 +54,7 @@ export function CourtStage() {
     let last = performance.now()
     // a short head start so the first frame already has players in motion with trails
     for (let i = 0; i < 90; i++) sim.update(1 / 60)
+    sim.draw(ctx, COLORS) // paint right away so the frame is never empty while the first animation frame is pending
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
       const dt = Math.min((now - last) / 1000, 1 / 20)
@@ -206,41 +208,33 @@ export function CourtStage() {
           aria-label="Interactive basketball court drawn like a computer-vision overlay. Grab the ball and flick it at the rim."
           role="img"
         />
-        <div className="hud hud-tl">
-          <span className="live-dot" aria-hidden /> live
-          <span className="hud-sep">/</span>
-          <span className="hud-dim">players · ball · rim · court</span>
-        </div>
-        <div className="hud hud-tr" aria-live="polite">
-          <span>
-            <span className="hud-dim">pts</span> {stats.points}
+        <p className="stage-tag">Simulated game, drawn the way NextRun sees one</p>
+        <div className="scorebug" aria-live="polite">
+          <span className="sb-cell">
+            <span className="sb-k">Sim</span>
+            <span className="sb-v">{stats.points}</span>
           </span>
-          <span>
-            <span className="hud-dim">you</span> {youLine}
+          <span className="sb-cell sb-you">
+            <span className="sb-k">You</span>
+            <span className="sb-v">{youLine}</span>
           </span>
         </div>
-        <span className="corner c1" />
-        <span className="corner c2" />
-        <span className="corner c3" />
-        <span className="corner c4" />
         {hand !== 'off' && hand !== 'error' && (
           <div className="cam">
             <canvas ref={camCanvas} width={192} height={144} />
             <div className="cam-label">
-              {hand === 'starting' ? 'loading hand model…' : handSeen ? 'pinch to grab · let go to shoot' : 'show your hand'}
+              {hand === 'starting' ? 'Loading the hand model' : handSeen ? 'Pinch to grab, let go to shoot' : 'Hold up a hand'}
             </div>
           </div>
         )}
       </div>
       <div className="stage-bar">
         <p className="stage-hint">
-          {hand === 'on'
-            ? 'Pinch to grab the ball, flick up toward the rim, and let go.'
-            : 'Grab the ball and flick it at the rim.'}
+          {hand === 'on' ? 'Pinch to grab the ball, flick toward the rim, let go.' : 'Drag the ball and flick it at the rim.'}
         </p>
         <button className={`hand-btn ${hand === 'on' ? 'is-on' : ''}`} onClick={toggleHand} disabled={hand === 'starting'}>
           <HandIcon />
-          {hand === 'on' ? 'Stop camera' : hand === 'starting' ? 'Starting…' : 'Play with your hand'}
+          {hand === 'on' ? 'Stop camera' : hand === 'starting' ? 'Starting' : 'Play with your hand'}
         </button>
       </div>
       {hand === 'error' && (
@@ -249,7 +243,7 @@ export function CourtStage() {
         </p>
       )}
       {hand !== 'on' && hand !== 'error' && (
-        <p className="stage-note">Hand tracking runs in your browser; no video leaves your device.</p>
+        <p className="stage-note">Or use your webcam. The hand tracking runs in your browser and the video never leaves your device.</p>
       )}
     </div>
   )
