@@ -20,10 +20,36 @@ next one too. Add new ideas at the bottom of the right list.
   (375 px) and desktop width, in light and dark, before opening the PR.
 - Respect `prefers-reduced-motion`; keep the hero interactive but optional.
 - Keep the deploy workflow working; don't add services that need secrets.
+- **It must not look or read like a generated portfolio.** Avoid the stock tropes:
+  numbered mono section kickers ("01 — About"), headlines whose second half
+  is greyed out, glowing gradient blobs, faint grid backgrounds, pill chips for
+  everything, cursor-spotlight cards, arrow-in-a-circle links, rotating "I build
+  X" word swaps, and copy like "with numbers to back them", "let's talk",
+  "what I reach for", rule-of-three phrasing and em-dash flourishes. Write like
+  a person: plain, specific, first person, short.
 
 ## Backlog
 
 ### Showcase (do these first, in order)
+- [ ] **Redesign: give the site its own identity.** Rebuild the look and the copy
+  around what Aniketh actually does: cameras reading basketball games, and
+  numbers that were measured. Direction: sports-broadcast and box-score
+  graphics crossed with a computer-vision debug view, done with restraint.
+  - Type: a condensed display face with character for headings and big stats
+    (self-hosted via Fontsource), a readable text face for body, tabular figures
+    for every number. Drop the current Bricolage/Inter/JetBrains trio.
+  - Color: near-black and chalk white with one ball-orange accent used rarely;
+    no glows or gradient text. Add a light theme that follows the system.
+  - Layout: an asymmetric editorial grid with real hierarchy and fewer boxes.
+    Show stats as a box-score table, not a wall of cards. Experience as a clean
+    list, skills as plain grouped text, not chips.
+  - Hero: keep the interactive court and hand control, framed like a broadcast
+    replay (scorebug-style HUD), with a one-line intro in his own voice.
+  - Copy: rewrite every heading and paragraph per the rules above; keep every
+    fact and number exactly as it is in `src/data.ts`.
+  - Apply the same system to both case-study pages. This item may exceed the
+    usual PR size; split it into focused commits (type and color, layout, hero,
+    copy, case studies) and include before/after notes in the PR.
 - [ ] NextRun eval explorer on `/projects/nextrun/`: an interactive chart of precision and recall per event type (shot, made shot, 3PT attempt, made 3, assist, offensive rebound), before vs. after, from the committed eval files in the public NextRun repo (`aisutd/nextrun`, `backend/eval/events_current.json` and `events_baseline.json`). Show the weak spots honestly (assists, rebounds), not just the wins.
 - [ ] ember-gs interactive chart on `/projects/ember-gs/`: EV load through the night for the four charging strategies, from ember-gs `results/`. Hover for values; readable on a phone.
 - [ ] Hero upgrade: shot streaks and a best-streak counter, a swish/rim animation on makes, and on phones a "tilt to aim" mode using device orientation (asks permission on iOS; off by default). Keep it optional and reduced-motion safe.
