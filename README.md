@@ -2,7 +2,7 @@
 
 Personal site for Aniketh Sriramoju, live at https://keen2640.github.io: CS at UT Dallas, computer vision, ML and full-stack software.
 
-Built with React, TypeScript, Vite and [Motion](https://motion.dev). The hero is a canvas half-court drawn like a
+Built with React, TypeScript and Vite. Type is Barlow and Barlow Condensed (self-hosted); the look borrows from box scores and broadcast graphics, and follows the system light/dark setting. The hero is a canvas half-court drawn like a
 computer-vision overlay (tracked player IDs, ball and rim detections, a perspective-mapped court). Visitors can grab
 the ball and flick it at the rim with a mouse or a finger, or turn on **Play with your hand**: MediaPipe's hand
 landmarker runs in the browser on the webcam feed; pinch to grab, flick up, let go to shoot. No video leaves the device.

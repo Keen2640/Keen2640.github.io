@@ -31,7 +31,7 @@ next one too. Add new ideas at the bottom of the right list.
 ## Backlog
 
 ### Showcase (do these first, in order)
-- [ ] **Redesign: give the site its own identity.** Rebuild the look and the copy
+- [x] **Redesign: give the site its own identity.** Rebuild the look and the copy
   around what Aniketh actually does: cameras reading basketball games, and
   numbers that were measured. Direction: sports-broadcast and box-score
   graphics crossed with a computer-vision debug view, done with restraint.
