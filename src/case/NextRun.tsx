@@ -40,7 +40,7 @@ export default function NextRun() {
       </section>
 
       <section>
-        <h2>Measured, not eyeballed</h2>
+        <h2>Test results</h2>
         <p>
           Every number below comes from a recorded evaluation on held-out test data in the NextRun repo, not from
           watching a few clips. The end-to-end numbers matter most: a detector can look good per frame and still get
