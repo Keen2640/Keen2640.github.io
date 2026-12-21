@@ -1,8 +1,12 @@
 # Site roadmap
 
-Improvements land one at a time as reviewed pull requests. Each PR picks the
-first unchecked item, does it properly (build, lint, check it in a browser),
-and ticks it here in the same PR. Add new ideas at the bottom.
+Improvements land as reviewed pull requests, one a day. The bar: every PR
+should make the site noticeably better, something a recruiter would see in
+the first ten seconds or a real step up in quality. A tidy checkbox isn't
+enough on its own. Pick the first unchecked item in **Showcase** (fall back to
+the other lists when it's blocked), do it properly (build, lint, check it in
+a browser) and tick it here in the same PR. If an item is small, finish the
+next one too. Add new ideas at the bottom of the right list.
 
 ## Rules for every change
 
@@ -18,6 +22,17 @@ and ticks it here in the same PR. Add new ideas at the bottom.
 - Keep the deploy workflow working; don't add services that need secrets.
 
 ## Backlog
+
+### Showcase (do these first, in order)
+- [ ] NextRun eval explorer on `/projects/nextrun/`: an interactive chart of precision and recall per event type (shot, made shot, 3PT attempt, made 3, assist, offensive rebound), before vs. after, from the committed eval files in the public NextRun repo (`aisutd/nextrun`, `backend/eval/events_current.json` and `events_baseline.json`). Show the weak spots honestly (assists, rebounds), not just the wins.
+- [ ] ember-gs interactive chart on `/projects/ember-gs/`: EV load through the night for the four charging strategies, from ember-gs `results/`. Hover for values; readable on a phone.
+- [ ] Hero upgrade: shot streaks and a best-streak counter, a swish/rim animation on makes, and on phones a "tilt to aim" mode using device orientation (asks permission on iOS; off by default). Keep it optional and reduced-motion safe.
+- [ ] Hand-control upgrade: a short on-screen tutorial the first time, a visible pinch indicator, and an open-palm gesture that resets the ball. Keep everything on-device.
+- [ ] Smooth page transitions between the homepage and the case studies (View Transitions API, with a plain fallback), keeping the scroll position when you come back.
+- [ ] Open Graph card image generated at build time (name, role and the court graphic), plus `og:`/Twitter tags and JSON-LD `Person` markup, so shared links look good on LinkedIn and iMessage.
+- [ ] "How I measure" strip on the homepage: three short cards (test sets, baselines, reproducible commands) linking into the case studies. Only claims the case studies already support.
+- [ ] JobFit case study (`/projects/jobfit/`) from the jobfit repo's committed results: classifier vs. baseline, the 24.4 → 7.2 ms query plan before and after, and the API latency numbers.
+- [ ] AIOS case study (`/projects/aios/`) from the AIOS repo: the action pipeline (request → schema → confirm → run → log) as an interactive diagram.
 
 ### Quality and reliability
 - [x] PR check workflow: run `npm ci`, `npm run lint`, `npm run build` on every pull request (deploy stays main-only)
