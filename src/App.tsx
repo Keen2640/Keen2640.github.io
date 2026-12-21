@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { motion, useScroll, useSpring, type Variants } from 'motion/react'
 import { CourtStage } from './hero/CourtStage'
+import { AgentDemo } from './demos/AgentDemo'
+import { GridDemo } from './demos/GridDemo'
+import { QueryBars } from './demos/QueryBars'
 import { coursework, experience, nextrun, profile, projects, skills, type Project } from './data'
 
 const SECTIONS = [
@@ -332,7 +335,7 @@ function Featured() {
   )
 }
 
-function ProjectCard({ p, i }: { p: Project; i: number }) {
+function ProjectCard({ p, i, extra }: { p: Project; i: number; extra?: ReactNode }) {
   return (
     <Reveal i={i % 2} className="pc-wrap">
       <Spotlight className="pc">
@@ -342,14 +345,16 @@ function ProjectCard({ p, i }: { p: Project; i: number }) {
         </div>
         <h3 className="pc-name">{p.name}</h3>
         <p className="pc-summary">{p.summary}</p>
-        <div className="pc-metrics">
-          {p.metrics.map((m) => (
-            <div key={m.label}>
-              <div className="metric-v sm">{m.value}</div>
-              <div className="metric-l">{m.label}</div>
-            </div>
-          ))}
-        </div>
+        {extra ?? (
+          <div className="pc-metrics">
+            {p.metrics.map((m) => (
+              <div key={m.label}>
+                <div className="metric-v sm">{m.value}</div>
+                <div className="metric-l">{m.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
         <ul className="p-points">
           {p.points.map((x) => (
             <li key={x}>{x}</li>
@@ -364,15 +369,60 @@ function ProjectCard({ p, i }: { p: Project; i: number }) {
   )
 }
 
+// A project with a playable demo next to its write-up.
+function DemoPanel({ p, title, children, flip }: { p: Project; title: string; children: ReactNode; flip?: boolean }) {
+  return (
+    <Reveal className="demo-wrap">
+      <Spotlight className={`demo ${flip ? 'is-flip' : ''}`}>
+        <div className="demo-info">
+          <div className="p-kicker">
+            <span className="badge badge-try">Try it</span>
+            {p.kicker}
+          </div>
+          <h3 className="demo-name">{p.name}</h3>
+          <p className="demo-title">{title}</p>
+          <p className="pc-summary">{p.summary}</p>
+          <div className="pc-metrics">
+            {p.metrics.map((m) => (
+              <div key={m.label}>
+                <div className="metric-v sm">{m.value}</div>
+                <div className="metric-l">{m.label}</div>
+              </div>
+            ))}
+          </div>
+          <ul className="p-points">
+            {p.points.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+          <div className="p-foot">
+            <Stack items={p.stack} />
+            <Links p={p} />
+          </div>
+        </div>
+        <div className="demo-stage">{children}</div>
+      </Spotlight>
+    </Reveal>
+  )
+}
+
 function Work() {
+  const byId = (id: string) => projects.find((p) => p.id === id)!
+  const rest = projects.filter((p) => p.id !== 'ember-gs' && p.id !== 'aios')
   return (
     <section id="work" className="section">
       <div className="wrap">
-        <SectionHead n="02" kicker="Selected work" title={<>Things I built, <em>with numbers to back them.</em></>} />
+        <SectionHead n="02" kicker="Selected work" title={<>Things I built. <em>Some of them you can play with.</em></>} />
         <Featured />
+        <DemoPanel p={byId('ember-gs')} title="What happens when a million EVs charge at once">
+          <GridDemo />
+        </DemoPanel>
+        <DemoPanel p={byId('aios')} title="Watch the agent check itself before it runs anything" flip>
+          <AgentDemo />
+        </DemoPanel>
         <div className="pc-grid">
-          {projects.map((p, i) => (
-            <ProjectCard key={p.id} p={p} i={i} />
+          {rest.map((p, i) => (
+            <ProjectCard key={p.id} p={p} i={i} extra={p.id === 'jobfit' ? <QueryBars /> : undefined} />
           ))}
         </div>
       </div>
