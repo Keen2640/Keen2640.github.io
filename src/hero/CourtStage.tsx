@@ -53,6 +53,7 @@ export function CourtStage() {
     let last = performance.now()
     // a short head start so the first frame already has players in motion with trails
     for (let i = 0; i < 90; i++) sim.update(1 / 60)
+    sim.draw(ctx, COLORS) // paint right away so the frame is never empty while the first animation frame is pending
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
       const dt = Math.min((now - last) / 1000, 1 / 20)
