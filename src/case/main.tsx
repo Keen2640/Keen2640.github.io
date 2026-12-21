@@ -1,9 +1,7 @@
 // Entry for every case-study page; <div id="root" data-page="..."> picks the page.
 import { StrictMode, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource-variable/inter'
-import '@fontsource-variable/jetbrains-mono'
+import '../fonts'
 import '../index.css'
 import './case.css'
 import EmberGs from './EmberGs.tsx'

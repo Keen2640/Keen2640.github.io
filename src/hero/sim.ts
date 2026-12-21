@@ -351,7 +351,7 @@ export class CourtSim {
       const k = (this.time - p.t) / 1.4
       ctx.globalAlpha = 1 - k * k
       ctx.fillStyle = p.good ? colors.accent : colors.text
-      ctx.font = `600 ${Math.round(clamp(W * 0.045, 18, 34))}px "Bricolage Grotesque Variable", system-ui`
+      ctx.font = `600 ${Math.round(clamp(W * 0.045, 18, 34))}px "Barlow Condensed", system-ui`
       ctx.textAlign = 'center'
       ctx.fillText(p.text, p.x, p.y - 28 - k * 34)
       ctx.globalAlpha = 1
@@ -440,7 +440,7 @@ export class CourtSim {
     ctx.stroke()
     if (label) {
       const fs = Math.round(clamp(this.W * 0.016, 9, 12))
-      ctx.font = `500 ${fs}px "JetBrains Mono Variable", ui-monospace, monospace`
+      ctx.font = `600 ${fs + 1}px "Barlow Condensed", system-ui`
       const tw = ctx.measureText(label).width
       ctx.fillStyle = color
       ctx.fillRect(x, y - fs - 6, tw + 8, fs + 5)
