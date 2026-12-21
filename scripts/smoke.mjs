@@ -23,7 +23,7 @@ const { base, close: closeServer } = await serveDist()
 const AXE_SOURCE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 // Every page the build produces; each gets the viewport, link, overflow and accessibility checks.
-const PAGES = ['/', '/projects/ember-gs/']
+const PAGES = ['/', '/projects/ember-gs/', '/projects/nextrun/']
 
 const failures = []
 const fail = (msg) => failures.push(msg)

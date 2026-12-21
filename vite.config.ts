@@ -13,6 +13,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         emberGs: fileURLToPath(new URL('./projects/ember-gs/index.html', import.meta.url)),
+        nextrun: fileURLToPath(new URL('./projects/nextrun/index.html', import.meta.url)),
       },
     },
   },

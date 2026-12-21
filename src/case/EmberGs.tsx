@@ -1,79 +1,16 @@
-import { headline, singleCar, sources, stressTable, yearTable, type Row } from './emberGsData'
-
-const BASE = import.meta.env.BASE_URL
-
-function Table({ caption, head, rows }: { caption: string; head: string[]; rows: Row[] }) {
-  return (
-    <div className="cs-table-wrap" role="region" aria-label={caption} tabIndex={0}>
-      <table className="cs-table">
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th key={h} scope="col">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.strategy} className={r.highlight ? 'is-hl' : undefined}>
-              <th scope="row">{r.strategy}</th>
-              {r.cells.map((c, i) => (
-                <td key={i}>{c}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function Figure({ src, alt, caption }: { src: string; alt: string; caption: string }) {
-  return (
-    <figure className="cs-figure">
-      <div className="cs-figure-paper">
-        <img src={`${BASE}projects/ember-gs/${src}`} alt={alt} width={860} height={440} loading="lazy" decoding="async" />
-      </div>
-      <figcaption>{caption}</figcaption>
-    </figure>
-  )
-}
+import { CaseShell, Figure, Stats, Table } from './components'
+import { headline, singleCar, sources, stressTable, yearTable } from './emberGsData'
 
 export default function EmberGs() {
   return (
-    <>
-      <a className="skip" href="#content">
-        Skip to content
-      </a>
-      <header className="cs-top">
-        <a className="cs-back" href={BASE}>
-          ← Aniketh Sriramoju
-        </a>
-        <a className="cs-code" href={sources.repo} target="_blank" rel="noreferrer">
-          Code on GitHub
-        </a>
-      </header>
-      <main id="content" className="cs">
-        <p className="cs-kicker">Case study · ember-gs</p>
-        <h1>A million EVs, one grid: the herding problem</h1>
+    <CaseShell code={sources.repo} kicker="Case study · ember-gs" title="A million EVs, one grid: the herding problem">
         <p className="cs-lede">
           Charging an electric car when power is cheap saves its owner money. But if a million cars follow the same
           cheap hours, they create a new spike on the grid. I simulated a million EVs on real Texas (ERCOT) nights and
           compared four ways to charge them, including a decentralized coordination algorithm.
         </p>
 
-        <ul className="cs-stats" aria-label="Headline results">
-          {headline.map((h) => (
-            <li key={h.label}>
-              <span className="cs-stat-v">{h.value}</span>
-              <span className="cs-stat-l">{h.label}</span>
-              <span className="cs-stat-d">{h.detail}</span>
-            </li>
-          ))}
-        </ul>
+        <Stats items={headline} />
 
         <section>
           <h2>The problem</h2>
@@ -84,6 +21,7 @@ export default function EmberGs() {
             they all switch on in the same 15 minutes.
           </p>
           <Figure
+            dir="ember-gs"
             src="fleet_night.svg"
             alt="Line chart of EV fleet load over the night of August 12, 2025. Charging on plug-in peaks at 5 GW around 7:30 pm; a shared 11 pm timer jumps to 9.2 GW at 11 pm; each car optimizing alone spikes to 9.1 GW around 3 am; coordinated charging stays near 5.2 GW."
             caption="One real night (August 12, 2025), one million simulated EVs on real ERCOT demand and prices. Every strategy fully charges every car by morning."
@@ -101,6 +39,7 @@ export default function EmberGs() {
             year being tested.
           </p>
           <Figure
+            dir="ember-gs"
             src="fleet_year_2025.svg"
             alt="Bar charts of 2025 averages per night: peak EV load 5.02, 9.16, 8.92 and 4.93 GW; largest 15-minute jump 0.55, 8.94, 6.40 and 2.67 GW; added to the evening system peak 3.00, 0.89, 0.66 and 0.49 GW; cost 5.38, 3.51, 3.23 and 3.04 cents per kWh, for plug-in, timer, each-car-alone and coordinated charging."
             caption="Averages over 364 nights of 2025. Coordination cut the EV peak 45% and the worst jump 58% versus every car optimizing alone, and was also the cheapest."
@@ -125,6 +64,7 @@ export default function EmberGs() {
             roughly twice the reserves ERCOT had. Coordinated charging added 0.07 GW.
           </p>
           <Figure
+            dir="ember-gs"
             src="fleet_2023-09-06.svg"
             alt="Line chart of EV fleet load on the night of September 6, 2023. Plug-in charging peaks around 7:30 pm; timer and each-car-alone strategies spike to about 9 GW later at night; coordinated charging stays lower and avoids the evening."
             caption="The night of the September 6, 2023 emergency, replayed with one million EVs."
@@ -172,7 +112,6 @@ export default function EmberGs() {
             </a>
           </p>
         </section>
-      </main>
-    </>
+    </CaseShell>
   )
 }

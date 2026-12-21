@@ -1,3 +1,5 @@
+import type { Row } from './components'
+
 // Every number on the ember-gs case study, with where it comes from in the ember-gs repo
 // (github.com/Keen2640/ember-gs). Keep each value identical to its source.
 
@@ -16,7 +18,6 @@ export const headline = [
   { value: '100%', label: 'of energy delivered', detail: 'every car fully charged by departure, every strategy' },
 ]
 
-export type Row = { strategy: string; cells: string[]; highlight?: boolean }
 
 // docs/FLEET.md, full-year table (averages per night; worst night in brackets)
 export const yearTable: { head: string[]; rows: Row[] } = {

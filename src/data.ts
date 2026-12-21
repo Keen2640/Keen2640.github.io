@@ -51,7 +51,10 @@ export const nextrun: Project = {
     { value: '2,045→434', label: 'track IDs for 150 players', detail: 'SportsMOT basketball val' },
   ],
   stack: ['YOLO26', 'PyTorch', 'OpenCV', 'BoT-SORT', 'OSNet re-ID', 'FastAPI', 'React Native'],
-  links: [{ label: 'Code', href: 'https://github.com/aisutd/nextrun' }],
+  links: [
+    { label: 'Case study', href: `${import.meta.env.BASE_URL}projects/nextrun/` },
+    { label: 'Code', href: 'https://github.com/aisutd/nextrun' },
+  ],
 }
 
 export const projects: Project[] = [
