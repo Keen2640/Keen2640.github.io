@@ -51,7 +51,10 @@ export const nextrun: Project = {
     { value: '2,045→434', label: 'track IDs for 150 players', detail: 'SportsMOT basketball val' },
   ],
   stack: ['YOLO26', 'PyTorch', 'OpenCV', 'BoT-SORT', 'OSNet re-ID', 'FastAPI', 'React Native'],
-  links: [{ label: 'Code', href: 'https://github.com/aisutd/nextrun' }],
+  links: [
+    { label: 'Case study', href: `${import.meta.env.BASE_URL}projects/nextrun/` },
+    { label: 'Code', href: 'https://github.com/aisutd/nextrun' },
+  ],
 }
 
 export const projects: Project[] = [
@@ -72,7 +75,10 @@ export const projects: Project[] = [
       { value: '364', label: 'nights backtested' },
     ],
     stack: ['Python', 'scikit-learn', 'AWS', 'PostGIS', 'Tesla Fleet API'],
-    links: [{ label: 'Code', href: 'https://github.com/Keen2640/ember-gs' }],
+    links: [
+      { label: 'Case study', href: `${import.meta.env.BASE_URL}projects/ember-gs/` },
+      { label: 'Code', href: 'https://github.com/Keen2640/ember-gs' },
+    ],
   },
   {
     id: 'jobfit',

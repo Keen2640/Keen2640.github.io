@@ -1,5 +1,6 @@
 // Smoke test for the built site (dist/). Serves it locally and checks, in Chromium:
-//   - the page loads with no console errors or uncaught exceptions
+//   - every page (the portfolio and each case study) loads with no console errors or uncaught
+//     exceptions, and every image on it loads
 //   - every in-page nav link (#id) points at an element that exists
 //   - nothing is cut off at the viewport edge at phone (375 px) and desktop (1280 px) widths, light and dark
 //   - accessibility: no serious or critical axe-core violations (WCAG 2.x A/AA rules), the first
@@ -20,6 +21,9 @@ import { serveDist } from './serve-dist.mjs'
 const { base, close: closeServer } = await serveDist()
 
 const AXE_SOURCE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+
+// Every page the build produces; each gets the viewport, link, overflow and accessibility checks.
+const PAGES = ['/', '/projects/ember-gs/', '/projects/nextrun/']
 
 const failures = []
 const fail = (msg) => failures.push(msg)
@@ -42,14 +46,23 @@ try {
     else if (!body.includes(mustContain)) fail(`${path} does not contain "${mustContain}"`)
   }
 
-  for (const width of [375, 1280]) {
+  for (const path of PAGES) for (const width of [375, 1280]) {
     for (const scheme of ['light', 'dark']) {
-      const label = `${width}px ${scheme}`
+      const label = `${path} ${width}px ${scheme}`
       const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: scheme })
       page.on('console', (m) => m.type() === 'error' && fail(`${label}: console error: ${m.text()}`))
       page.on('pageerror', (e) => fail(`${label}: uncaught exception: ${e.message}`))
-      const resp = await page.goto(base + '/', { waitUntil: 'networkidle' })
-      if (resp?.status() !== 200) fail(`${label}: / returned ${resp?.status()}`)
+      const resp = await page.goto(base + path, { waitUntil: 'networkidle' })
+      if (resp?.status() !== 200) fail(`${label}: returned ${resp?.status()}`)
+
+      // every image (charts are lazy-loaded) must actually load
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      await page.waitForLoadState('networkidle')
+      const broken = await page.$$eval('img', (imgs) =>
+        imgs.filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute('src')),
+      )
+      for (const b of broken) fail(`${label}: image did not load: ${b}`)
+      await page.evaluate(() => window.scrollTo(0, 0))
 
       const missing = await page.$$eval('a[href^="#"]', (links) =>
         links.map((a) => a.getAttribute('href')).filter((h) => h && h.length > 1 && !document.getElementById(h.slice(1))),
@@ -89,10 +102,10 @@ try {
 
   // Accessibility. Reduced motion so axe sees settled colors, not mid-fade frames
   // (the site honours prefers-reduced-motion), after scrolling so lazy sections render.
-  for (const width of [375, 1280]) {
-    const label = `a11y ${width}px`
+  for (const path of PAGES) for (const width of [375, 1280]) {
+    const label = `a11y ${path} ${width}px`
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
-    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    await page.goto(base + path, { waitUntil: 'networkidle' })
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await page.waitForTimeout(500)
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -174,4 +187,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log('smoke test passed: 4 viewports, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, Tesla key, /callback/, /ember-gs/')
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, Tesla key, /callback/, /ember-gs/`)

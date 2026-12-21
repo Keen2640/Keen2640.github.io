@@ -1,0 +1,70 @@
+import { nextrun } from '../data'
+import { CaseShell, Stats, Table } from './components'
+import { measurements, repo } from './nextrunData'
+
+export default function NextRun() {
+  const [training, reid, live] = nextrun.points
+  return (
+    <CaseShell code={repo} kicker={`Case study · ${nextrun.kicker}`} title="Box scores from a phone: NextRun">
+      <p className="cs-lede">{nextrun.summary}</p>
+
+      <Stats items={nextrun.metrics} />
+
+      <section>
+        <h2>The pipeline</h2>
+        <p>
+          A single video feed goes through three detection models: one for players, one for the ball and rim, and one
+          that finds 24 keypoints on the court. Tracking connects detections across frames, the court keypoints map
+          every position onto the real floor, and event logic turns the tracks into shots, makes, threes, assists and
+          rebounds credited to the right player.
+        </p>
+        <p>
+          <strong>My part:</strong> {training}
+        </p>
+      </section>
+
+      <section>
+        <h2>Keeping each player one player</h2>
+        <p>
+          A box score is only right if every player keeps one identity for the whole game. Trackers break a player into
+          several tracks whenever they're hidden behind someone or leave the frame, and each new track looks like a new
+          player in the stats.
+        </p>
+        <p>
+          <strong>What I did:</strong> {reid}
+        </p>
+        <p>
+          On the SportsMOT basketball validation set, the 150 players were split into 2,045 track IDs by the first
+          tracker; the current tracker produces 434.
+        </p>
+      </section>
+
+      <section>
+        <h2>Measured, not eyeballed</h2>
+        <p>
+          Every number below comes from a recorded evaluation on held-out test data in the NextRun repo, not from
+          watching a few clips. The end-to-end numbers matter most: a detector can look good per frame and still get
+          the score wrong, so the full pipeline is scored on whole clips.
+        </p>
+        <Table caption="NextRun test-set results" {...measurements} />
+        <p>
+          <strong>On the phone:</strong> {live}
+        </p>
+      </section>
+
+      <section>
+        <h2>Stack</h2>
+        <ul className="cs-list">
+          <li>{nextrun.stack.join(', ')}</li>
+          <li>
+            Code:{' '}
+            <a href={repo} target="_blank" rel="noreferrer">
+              github.com/aisutd/nextrun
+            </a>{' '}
+            (AIS at UT Dallas)
+          </li>
+        </ul>
+      </section>
+    </CaseShell>
+  )
+}
