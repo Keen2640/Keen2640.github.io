@@ -1,378 +1,221 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { motion, useScroll, useSpring, type Variants } from 'motion/react'
+import type { ReactNode } from 'react'
 import { CourtStage } from './hero/CourtStage'
 import { coursework, experience, nextrun, profile, projects, skills, type Project } from './data'
 
-const SECTIONS = [
-  { id: 'about', label: 'About' },
-  { id: 'work', label: 'Work' },
+const YEAR = new Date().getFullYear()
+const SOURCE = 'https://github.com/Keen2640/Keen2640.github.io'
+
+const NAV = [
+  { id: 'projects', label: 'Projects' },
   { id: 'experience', label: 'Experience' },
-  { id: 'skills', label: 'Skills' },
+  { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
 ]
 
-const ease = [0.22, 1, 0.36, 1] as const
-const YEAR = new Date().getFullYear()
+// The four numbers up top, each with where it was measured. All of them also appear in src/data.ts.
+const BOX_SCORE = [
+  { project: 'NextRun', value: '95%', what: 'of shots caught, zero false shots', where: '543 labelled NBA clips' },
+  { project: 'NextRun', value: '0.3 ft', what: 'median court-mapping error', where: '159 real game frames' },
+  { project: 'JobFit', value: '24.4 → 7.2 ms', what: 'key PostgreSQL query', where: 'one index, same query' },
+  { project: 'ember-gs', value: '8.5%', what: 'cheaper than off-peak charging', where: '364 nights of 2025 prices' },
+]
 
-const rise: Variants = {
-  hidden: { opacity: 0, y: 28 },
-  show: (i: number = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.8, ease, delay: i * 0.08 } }),
-}
-
-function Reveal({ children, i = 0, className }: { children: ReactNode; i?: number; className?: string }) {
+function ExtLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+  const external = /^https?:/.test(href)
   return (
-    <motion.div className={className} variants={rise} custom={i} initial="hidden" whileInView="show" viewport={{ once: true, margin: '-8% 0px' }}>
+    <a href={href} className={className} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
       {children}
-    </motion.div>
+    </a>
   )
 }
 
-function SectionHead({ n, kicker, title }: { n: string; kicker: string; title: ReactNode }) {
+function Header() {
   return (
-    <Reveal className="sec-head">
-      <div className="kicker">
-        <span className="kicker-n">{n}</span>
-        {kicker}
-      </div>
-      <h2>{title}</h2>
-    </Reveal>
-  )
-}
-
-function useActiveSection() {
-  const [active, setActive] = useState('')
-  useEffect(() => {
-    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[]
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id)
-      },
-      { rootMargin: '-45% 0px -50% 0px' },
-    )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
-  }, [])
-  return active
-}
-
-function Arrow() {
-  return (
-    <svg className="arrow" width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-      <path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  )
-}
-
-function Nav() {
-  const active = useActiveSection()
-  const [open, setOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-  const { scrollYProgress } = useScroll()
-  const progress = useSpring(scrollYProgress, { stiffness: 200, damping: 40 })
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 24)
-    on()
-    window.addEventListener('scroll', on, { passive: true })
-    return () => window.removeEventListener('scroll', on)
-  }, [])
-  useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
-  }, [open])
-  return (
-    <header className={`nav ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
-      <motion.div className="nav-progress" style={{ scaleX: progress }} />
-      <div className="nav-inner">
-        <a href="#top" className="brand" onClick={() => setOpen(false)}>
-          <span className="brand-mark">AS</span>
-          <span className="brand-name">Aniketh Sriramoju</span>
+    <header className="top">
+      <div className="wrap top-inner">
+        <a href="#top" className="top-name">
+          Aniketh Sriramoju
         </a>
-        <nav aria-label="Sections" className="nav-menu">
-          <ul className="nav-links">
-            {SECTIONS.map((s, i) => (
+        <nav aria-label="Sections">
+          <ul className="top-links">
+            {NAV.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''} onClick={() => setOpen(false)}>
-                  <span className="nav-n">0{i + 1}</span>
-                  {s.label}
-                </a>
+                <a href={`#${s.id}`}>{s.label}</a>
               </li>
             ))}
           </ul>
         </nav>
-        <a className="nav-cta" href={profile.linkedin} target="_blank" rel="noreferrer">
-          Say hi <Arrow />
-        </a>
-        <button className="nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <span />
-          <span />
-        </button>
       </div>
     </header>
   )
 }
 
-const WORDS = ['computer vision', 'ML systems', 'full-stack apps']
-
 function Hero() {
-  const [w, setW] = useState(0)
-  useEffect(() => {
-    const id = setInterval(() => setW((x) => (x + 1) % WORDS.length), 2600)
-    return () => clearInterval(id)
-  }, [])
   return (
-    <section className="hero" id="top">
-      <div className="hero-glow" aria-hidden />
+    <section className="hero" id="top" aria-labelledby="name">
       <div className="wrap hero-grid">
         <div className="hero-copy">
-          <motion.div className="hero-tag" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>
-            <span className="live-dot" aria-hidden /> CS at UT Dallas · class of 2028
-          </motion.div>
-          <h1 className="hero-name" aria-label={profile.name}>
-            {[profile.first, profile.last].map((part, i) => (
-              <span className="line" key={part} aria-hidden>
-                <motion.span className="line-in" initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ duration: 1, ease, delay: 0.1 + i * 0.12 }}>
-                  {part}
-                </motion.span>
-              </span>
-            ))}
+          <p className="eyebrow">Computer science, UT Dallas, class of 2028</p>
+          <h1 id="name" className="hero-name">
+            <span>Aniketh</span> <span>Sriramoju</span>
           </h1>
-          <motion.p className="hero-lede" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.45 }}>
-            I build{' '}
-            <span className="swap">
-              <motion.span key={WORDS[w]} initial={{ y: '100%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5, ease }}>
-                {WORDS[w]}
-              </motion.span>
-            </span>{' '}
-            and measure whether they actually work. Right now: teaching a phone camera to keep the box score of a basketball game.
-          </motion.p>
-          <motion.div className="hero-actions" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.6 }}>
-            <a className="btn btn-primary" href="#work">
-              See the work
-            </a>
-            <a className="btn" href={profile.linkedin} target="_blank" rel="noreferrer">
-              LinkedIn <Arrow />
-            </a>
-            <a className="btn" href={profile.github} target="_blank" rel="noreferrer">
-              GitHub <Arrow />
-            </a>
-          </motion.div>
+          <p className="hero-intro">
+            I train computer vision models and build the software around them. Right now that's NextRun: film a pickup game on your phone and
+            it keeps the box score.
+          </p>
+          <p className="hero-links">
+            <a href="#projects">Projects</a>
+            <ExtLink href={profile.linkedin}>LinkedIn</ExtLink>
+            <ExtLink href={profile.github}>GitHub</ExtLink>
+          </p>
         </div>
-        <motion.div className="hero-stage" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.1, ease, delay: 0.25 }}>
+        <div className="hero-stage">
           <CourtStage />
-        </motion.div>
-      </div>
-      <div className="wrap hero-strip">
-        {[
-          ['95%', 'of shots caught on 543 NBA clips'],
-          ['0.3 ft', 'median court-mapping error'],
-          ['24.4→7.2 ms', 'PostgreSQL query, one index'],
-          ['8.5%', 'cheaper EV charging than off-peak'],
-        ].map(([v, l], i) => (
-          <Reveal key={l} i={i} className="strip-item">
-            <div className="strip-v">{v}</div>
-            <div className="strip-l">{l}</div>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function About() {
-  return (
-    <section id="about" className="section">
-      <div className="wrap">
-        <SectionHead n="01" kicker="About" title={<>A model is only as good as <em>its test set says.</em></>} />
-        <div className="about-grid">
-          <Reveal className="about-copy">
-            <p>
-              I'm a Computer Science student at UT Dallas. Most of what I build sits where machine learning meets a real product: the model is
-              half the job, and the other half is the backend, the app, and the evaluation that tells you whether it actually works.
-            </p>
-            <p>
-              Right now I mentor the computer vision side of <strong>NextRun</strong> at the AIS club, training the models that turn basketball
-              video into stats, and I lead software development at <strong>EPICS</strong>, where our platform replaced a team's worth of
-              spreadsheets.
-            </p>
-            <p>
-              On my own time I build things with real stakes and real numbers: a charging planner for an actual Tesla, a job-posting classifier
-              trained on 40K labelled postings, and an LLM agent runtime that can't run anything unchecked.
-            </p>
-          </Reveal>
-          <Reveal i={1} className="about-card">
-            <dl>
-              <div>
-                <dt>School</dt>
-                <dd>{profile.school}</dd>
-              </div>
-              <div>
-                <dt>Degree</dt>
-                <dd>
-                  {profile.degree} · {profile.grad}
-                </dd>
-              </div>
-              <div>
-                <dt>Based in</dt>
-                <dd>{profile.location}</dd>
-              </div>
-              <div>
-                <dt>Now</dt>
-                <dd>CV mentor at NextRun · Lead dev at EPICS</dd>
-              </div>
-            </dl>
-            <div className="course">
-              <div className="course-t">Coursework</div>
-              <ul className="chips">
-                {coursework.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
         </div>
       </div>
     </section>
   )
 }
 
-function Spotlight({ children, className }: { children: ReactNode; className?: string }) {
+function BoxScore() {
   return (
-    <div
-      className={`spot ${className ?? ''}`}
-      onPointerMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect()
-        e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
-        e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
-      }}
-    >
-      {children}
-    </div>
+    <section className="wrap boxscore" aria-labelledby="bs-title">
+      <h2 id="bs-title" className="label">
+        Box score
+      </h2>
+      <div className="table-scroll" role="region" aria-labelledby="bs-title" tabIndex={0}>
+        <table className="bs">
+          <thead>
+            <tr>
+              <th scope="col">Project</th>
+              <th scope="col">Result</th>
+              <th scope="col">Measured on</th>
+            </tr>
+          </thead>
+          <tbody>
+            {BOX_SCORE.map((r) => (
+              <tr key={r.what}>
+                <th scope="row">{r.project}</th>
+                <td>
+                  <span className="bs-v">{r.value}</span> <span className="bs-what">{r.what}</span>
+                </td>
+                <td className="bs-where">{r.where}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
 
-function Links({ p }: { p: Project }) {
+function ProjectLinks({ p }: { p: Project }) {
   if (!p.links.length) return null
   return (
-    <div className="p-links">
+    <p className="p-links">
       {p.links.map((l) => {
-        const external = /^https?:/.test(l.href)
-        const where = external ? (l.href.includes('github.com') ? ' on GitHub' : '') : ''
+        const where = /^https?:/.test(l.href) && l.href.includes('github.com') ? ' on GitHub' : ''
         return (
-          <a
-            key={l.href}
-            href={l.href}
-            {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-            aria-label={`${p.name} ${l.label.toLowerCase()}${where}`}
-          >
-            {l.label} <Arrow />
-          </a>
+          <ExtLink key={l.href} href={l.href}>
+            <span className="sr-only">
+              {p.name} {l.label.toLowerCase()}
+              {where}:{' '}
+            </span>
+            <span aria-hidden>{l.label}</span>
+          </ExtLink>
         )
       })}
-    </div>
-  )
-}
-
-function Stack({ items }: { items: string[] }) {
-  return (
-    <ul className="stack">
-      {items.map((s) => (
-        <li key={s}>{s}</li>
-      ))}
-    </ul>
+    </p>
   )
 }
 
 function Featured() {
   const p = nextrun
   return (
-    <Reveal>
-      <Spotlight className="featured">
-        <div className="f-top">
-          <div>
-            <div className="p-kicker">
-              <span className="badge">Featured</span>
-              {p.kicker}
-            </div>
-            <h3 className="f-name">{p.name}</h3>
-          </div>
-          <div className="p-period">{p.period}</div>
+    <article className="featured" aria-labelledby="p-nextrun">
+      <div className="featured-head">
+        <p className="p-meta">
+          {p.kicker} <span className="p-period">{p.period}</span>
+        </p>
+        <h3 id="p-nextrun" className="featured-name">
+          {p.name}
+        </h3>
+        <p className="featured-summary">{p.summary}</p>
+        <ProjectLinks p={p} />
+      </div>
+      <div className="featured-body">
+        <div className="table-scroll" role="region" aria-label="NextRun results" tabIndex={0}>
+          <table className="results">
+            <caption>Results on held-out test data</caption>
+            <thead>
+              <tr>
+                <th scope="col">Result</th>
+                <th scope="col">What it means</th>
+                <th scope="col">Test</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.metrics.map((m) => (
+                <tr key={m.label}>
+                  <td className="results-v">{m.value}</td>
+                  <th scope="row">{m.label}</th>
+                  <td className="results-d">{m.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <p className="f-summary">{p.summary}</p>
-        <div className="f-metrics">
-          {p.metrics.map((m) => (
-            <div className="metric" key={m.label}>
-              <div className="metric-v">{m.value}</div>
-              <div className="metric-l">{m.label}</div>
-              {m.detail && <div className="metric-d">{m.detail}</div>}
-            </div>
-          ))}
-        </div>
-        <div className="f-body">
-          <ul className="p-points">
-            {p.points.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-          <ol className="pipeline" aria-label="How NextRun works">
-            {['Phone or game video', 'Players: YOLO26 pose', 'Ball + rim: YOLO26', 'Court: 24 keypoints', 'Tracking + OSNet re-ID', 'Shots, makes, 3s, assists, rebounds'].map(
-              (s, i) => (
-                <li className="pipe-step" key={s}>
-                  <span className="pipe-n">{String(i + 1).padStart(2, '0')}</span>
-                  {s}
-                </li>
-              ),
-            )}
-          </ol>
-        </div>
-        <div className="p-foot">
-          <Stack items={p.stack} />
-          <Links p={p} />
-        </div>
-      </Spotlight>
-    </Reveal>
-  )
-}
-
-function ProjectCard({ p, i }: { p: Project; i: number }) {
-  return (
-    <Reveal i={i % 2} className="pc-wrap">
-      <Spotlight className="pc">
-        <div className="pc-head">
-          <div className="p-kicker">{p.kicker}</div>
-          <div className="p-period">{p.period}</div>
-        </div>
-        <h3 className="pc-name">{p.name}</h3>
-        <p className="pc-summary">{p.summary}</p>
-        <div className="pc-metrics">
-          {p.metrics.map((m) => (
-            <div key={m.label}>
-              <div className="metric-v sm">{m.value}</div>
-              <div className="metric-l">{m.label}</div>
-            </div>
-          ))}
-        </div>
-        <ul className="p-points">
+        <ul className="points">
           {p.points.map((x) => (
             <li key={x}>{x}</li>
           ))}
         </ul>
-        <div className="p-foot">
-          <Stack items={p.stack} />
-          <Links p={p} />
-        </div>
-      </Spotlight>
-    </Reveal>
+        <p className="stack">{p.stack.join(', ')}</p>
+      </div>
+    </article>
   )
 }
 
-function Work() {
+function ProjectRow({ p }: { p: Project }) {
   return (
-    <section id="work" className="section">
+    <article className="proj" aria-labelledby={`p-${p.id}`}>
+      <p className="p-meta">
+        {p.kicker} <span className="p-period">{p.period}</span>
+      </p>
+      <h3 id={`p-${p.id}`} className="proj-name">
+        {p.name}
+      </h3>
+      <p className="proj-summary">{p.summary}</p>
+      <dl className="proj-nums">
+        {p.metrics.map((m) => (
+          <div key={m.label}>
+            <dt>{m.label}</dt>
+            <dd>{m.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="points">
+        {p.points.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+      <p className="stack">{p.stack.join(', ')}</p>
+      <ProjectLinks p={p} />
+    </article>
+  )
+}
+
+function Projects() {
+  return (
+    <section id="projects" className="section" aria-labelledby="h-projects">
       <div className="wrap">
-        <SectionHead n="02" kicker="Selected work" title={<>Things I built, <em>with numbers to back them.</em></>} />
+        <h2 id="h-projects" className="section-title">
+          Projects
+        </h2>
         <Featured />
-        <div className="pc-grid">
-          {projects.map((p, i) => (
-            <ProjectCard key={p.id} p={p} i={i} />
+        <div className="proj-grid">
+          {projects.map((p) => (
+            <ProjectRow key={p.id} p={p} />
           ))}
         </div>
       </div>
@@ -382,49 +225,80 @@ function Work() {
 
 function Experience() {
   return (
-    <section id="experience" className="section">
+    <section id="experience" className="section" aria-labelledby="h-experience">
       <div className="wrap">
-        <SectionHead n="03" kicker="Experience" title={<>Where I've <em>shipped.</em></>} />
-        <div className="timeline">
-          {experience.map((r, i) => (
-            <Reveal key={r.title} i={i} className="tl-item">
-              <div className="tl-when">{r.period}</div>
-              <div className="tl-main">
-                <h3>{r.title}</h3>
-                <div className="tl-org">
-                  {r.org} · {r.where}
-                </div>
-                <ul className="p-points">
+        <h2 id="h-experience" className="section-title">
+          Experience
+        </h2>
+        <ol className="jobs">
+          {experience.map((r) => (
+            <li key={r.title} className="job">
+              <p className="job-when">{r.period}</p>
+              <div>
+                <h3 className="job-title">{r.title}</h3>
+                <p className="job-org">
+                  {r.org}, {r.where}
+                </p>
+                <ul className="points">
                   {r.points.map((x) => (
                     <li key={x}>{x}</li>
                   ))}
                 </ul>
               </div>
-            </Reveal>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   )
 }
 
-function Skills() {
+function About() {
   return (
-    <section id="skills" className="section">
-      <div className="wrap">
-        <SectionHead n="04" kicker="Toolkit" title={<>What I <em>reach for.</em></>} />
-        <div className="skills-grid">
-          {skills.map((g, i) => (
-            <Reveal key={g.group} i={i} className="skill-group">
-              <h3>{g.group}</h3>
-              <ul className="chips">
-                {g.items.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            </Reveal>
-          ))}
+    <section id="about" className="section" aria-labelledby="h-about">
+      <div className="wrap about">
+        <h2 id="h-about" className="section-title">
+          About
+        </h2>
+        <div className="about-copy">
+          <p>
+            I'm a computer science student at UT Dallas, graduating in May 2028. Most of my work is machine learning that has to run inside a
+            real product, so I spend as much time on backends, apps and evaluation as on the models themselves.
+          </p>
+          <p>
+            Right now I'm a project mentor for NextRun at the AIS club, where I work on the computer vision side, and the lead software
+            developer at EPICS, where I built the platform our 50-person team uses for projects, tasks and attendance.
+          </p>
+          <p>
+            Outside of that I've built a charging planner for a real Tesla, a job-posting classifier and a runtime for LLM agents. When a
+            number shows up on this page, it comes from a test set or a backtest in one of those repos.
+          </p>
         </div>
+        <dl className="facts">
+          <div>
+            <dt>School</dt>
+            <dd>{profile.school}</dd>
+          </div>
+          <div>
+            <dt>Degree</dt>
+            <dd>
+              {profile.degree}, {profile.grad.replace('Expected', 'expected')}
+            </dd>
+          </div>
+          <div>
+            <dt>Coursework</dt>
+            <dd>{coursework.join(', ')}</dd>
+          </div>
+        </dl>
+        <h3 className="label skills-title">Tools I use</h3>
+        <dl className="facts skills">
+          {skills.map((g) => (
+            <div key={g.group}>
+              <dt>{g.group}</dt>
+              <dd>{g.items.join(', ')}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   )
@@ -433,29 +307,26 @@ function Skills() {
 function Contact() {
   const links = [
     { label: 'LinkedIn', sub: 'aniketh-sriramoju', href: profile.linkedin },
-    { label: 'GitHub', sub: '@Keen2640', href: profile.github },
+    { label: 'GitHub', sub: 'Keen2640', href: profile.github },
     ...(profile.email ? [{ label: 'Email', sub: profile.email, href: `mailto:${profile.email}` }] : []),
   ]
   return (
-    <section id="contact" className="section contact">
+    <section id="contact" className="section contact" aria-labelledby="h-contact">
       <div className="wrap">
-        <SectionHead n="05" kicker="Contact" title={<>Working on cameras, models or data? <em>Let's talk.</em></>} />
-        <Reveal className="contact-lede">
-          <p>I'm looking for software and machine-learning internships. The fastest way to reach me is a message on LinkedIn.</p>
-        </Reveal>
-        <div className="contact-links">
-          {links.map((l, i) => (
-            <Reveal key={l.label} i={i}>
-              <a className="contact-link" href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
-                <span className="cl-label">{l.label}</span>
-                <span className="cl-sub">{l.sub}</span>
-                <span className="cl-arrow">
-                  <Arrow />
-                </span>
-              </a>
-            </Reveal>
+        <h2 id="h-contact" className="section-title">
+          Contact
+        </h2>
+        <p className="contact-text">I'm looking for software and machine learning internships. LinkedIn is the best way to reach me.</p>
+        <ul className="contact-list">
+          {links.map((l) => (
+            <li key={l.label}>
+              <ExtLink href={l.href}>
+                <span className="contact-label">{l.label}</span>
+                <span className="contact-sub">{l.sub}</span>
+              </ExtLink>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   )
@@ -464,22 +335,22 @@ function Contact() {
 export default function App() {
   return (
     <>
-      <a className="skip" href="#about">
+      <a className="skip" href="#content">
         Skip to content
       </a>
-      <Nav />
-      <main>
+      <Header />
+      <main id="content">
         <Hero />
-        <About />
-        <Work />
+        <BoxScore />
+        <Projects />
         <Experience />
-        <Skills />
+        <About />
         <Contact />
       </main>
       <footer className="footer">
         <div className="wrap footer-inner">
           <span>© {YEAR} Aniketh Sriramoju</span>
-          <span className="hud-dim">Built with React, Vite and a canvas full of tracked players.</span>
+          <ExtLink href={SOURCE}>Source for this site</ExtLink>
         </div>
       </footer>
     </>
