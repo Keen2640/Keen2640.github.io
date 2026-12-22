@@ -1,4 +1,6 @@
 import { nextrun } from '../data'
+import { EvalExplorer } from '../demos/EvalExplorer'
+import { CLIPS, events, precision, recall } from '../demos/nextrunEval'
 import { CaseShell, Stats, Table } from './components'
 import { measurements, repo } from './nextrunData'
 
@@ -20,6 +22,32 @@ export default function NextRun() {
       </figure>
 
       <Stats items={nextrun.metrics} />
+
+      <section>
+        <h2>Every event, first version vs now</h2>
+        <p>
+          The pipeline is scored on {CLIPS} labelled NBA clips: for each kind of event, did it happen in the clip,
+          and did the pipeline report it? Shots and makes are solid now. Assists and offensive rebounds are not, and
+          the chart shows that too. Pick an event to see every clip.
+        </p>
+        <EvalExplorer />
+        <details className="cs-details">
+          <summary>The same numbers as a table</summary>
+          <Table
+            caption={`Clip-level results, ${CLIPS} clips (first version → current)`}
+            head={['Event', 'Recall', 'Precision', 'Missed', 'False alarms']}
+            rows={events.map((e) => ({
+              strategy: e.name,
+              cells: [
+                `${recall(e.baseline).toFixed(2)} → ${recall(e.current).toFixed(2)}`,
+                `${precision(e.baseline).toFixed(2)} → ${precision(e.current).toFixed(2)}`,
+                `${e.baseline.fn} → ${e.current.fn}`,
+                `${e.baseline.fp} → ${e.current.fp}`,
+              ],
+            }))}
+          />
+        </details>
+      </section>
 
       <section>
         <h2>The pipeline</h2>
