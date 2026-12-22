@@ -159,6 +159,28 @@ try {
     await page.close()
   }
 
+  // NextRun eval explorer: picking an event and a version redraws the 543 clips, and the counts add up.
+  {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+    await page.goto(base + '/projects/nextrun/', { waitUntil: 'networkidle' })
+    const state = () =>
+      page.evaluate(() => ({
+        cells: document.querySelectorAll('.ev-waffle span').length,
+        tp: document.querySelectorAll('.ev-waffle .is-tp').length,
+        legend: [...document.querySelectorAll('.ev-legend .ev-count')].map((e) => Number(e.textContent)),
+      }))
+    await page.locator('.ev-row', { hasText: 'Offensive rebounds' }).click()
+    const now = await state()
+    await page.locator('.ev-detail [role="radio"]', { hasText: 'First version' }).click()
+    const before = await state()
+    const sum = (a) => a.reduce((x, y) => x + y, 0)
+    if (now.cells !== 543 || sum(now.legend) !== 543) fail(`eval explorer: ${now.cells} clips drawn, legend sums to ${sum(now.legend)}`)
+    if (now.tp !== 54 || before.tp !== 55 || before.legend[2] !== 156) {
+      fail(`eval explorer: offensive rebounds show ${before.tp} -> ${now.tp} caught, ${before.legend[2]} false alarms first (want 55 -> 54, 156)`)
+    }
+    await page.close()
+  }
+
   // Hand tracking with the model CDN unreachable: the page must say so, in an announced alert,
   // and the ball game must keep working with mouse/touch.
   {
@@ -187,4 +209,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, NextRun eval explorer, Tesla key, /callback/, /ember-gs/`)

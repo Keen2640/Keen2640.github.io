@@ -39,7 +39,9 @@ resolve.
 - `/projects/ember-gs/`: the ember-gs case study. Every number is in `src/case/emberGsData.ts`, each with the file in
   the ember-gs repo it comes from; the charts in `public/projects/ember-gs/` are that repo's `docs/img/` SVGs.
 - `/projects/nextrun/`: the NextRun case study. Headline numbers and bullet points come from `nextrun` in
-  `src/data.ts`; the results table (`src/case/nextrunData.ts`) restates the source table below.
+  `src/data.ts`; the results table (`src/case/nextrunData.ts`) restates the source table below. The eval
+  explorer (`src/demos/EvalExplorer.tsx`) uses `src/demos/nextrunEval.ts`, the `clip_presence` counts copied
+  from `backend/eval/events_baseline.json` and `events_current.json` in aisutd/nextrun@2167be1.
 
 Case studies share `src/case/components.tsx` and one entry (`src/case/main.tsx`); each page's HTML picks its
 component with `<div id="root" data-page="...">`.
