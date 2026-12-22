@@ -3,6 +3,7 @@ import { EvalExplorer } from '../demos/EvalExplorer'
 import { CLIPS, events, precision, recall } from '../demos/nextrunEval'
 import { CaseShell, Stats, Table } from './components'
 import { measurements, repo } from './nextrunData'
+import { LoopClip } from '../demos/LoopClip'
 
 export default function NextRun() {
   const [training, reid, live] = nextrun.points
@@ -11,13 +12,7 @@ export default function NextRun() {
       <p className="cs-lede">{nextrun.summary}</p>
 
       <figure className="f-clip cs-clip">
-        <img
-          src={`${import.meta.env.BASE_URL}projects/nextrun/nextrun-game.webp`}
-          alt="NextRun running on an outdoor pickup game: court lines mapped onto the floor, players tracked with IDs and team-colored rings, the ball and its flight highlighted, a live scoreboard and a court minimap"
-          width={880}
-          height={495}
-          decoding="async"
-        />
+        <LoopClip eager />
         <figcaption>Real NextRun output on a pickup game.</figcaption>
       </figure>
 

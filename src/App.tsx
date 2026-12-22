@@ -6,6 +6,7 @@ import { GridDemo } from './demos/GridDemo'
 import { CountUp } from './demos/CountUp'
 import { EpicsViz, JobFitViz } from './demos/ProjectViz'
 import { coursework, experience, nextrun, profile, projects, skills, type Project } from './data'
+import { LoopClip } from './demos/LoopClip'
 
 const SECTIONS = [
   { id: 'about', label: 'About' },
@@ -302,14 +303,7 @@ function Featured() {
         </div>
         <p className="f-summary">{p.summary}</p>
         <figure className="f-clip">
-          <img
-            src={`${import.meta.env.BASE_URL}projects/nextrun/nextrun-game.webp`}
-            alt="NextRun running on an outdoor pickup game: court lines mapped onto the floor, players tracked with IDs and team-colored rings, the ball and its flight highlighted, a live scoreboard and a court minimap"
-            width={880}
-            height={495}
-            loading="lazy"
-            decoding="async"
-          />
+          <LoopClip />
           <figcaption>Real NextRun output on a pickup game: tracking, team assignment, ball flight, court mapping and the live box score.</figcaption>
         </figure>
         <div className="f-metrics">
