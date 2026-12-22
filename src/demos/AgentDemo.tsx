@@ -70,6 +70,37 @@ const ORDER: Step[] = ['idle', 'typing', 'planning', 'json', 'validate', 'confir
 const reached = (step: Step, s: Step) => ORDER.indexOf(step) >= ORDER.indexOf(s)
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+// Color a pretty-printed JSON action line by line: keys, strings and punctuation.
+function JsonLines({ json }: { json: string }) {
+  return (
+    <pre className="t-json">
+      {json.split('\n').map((line, i) => {
+        const parts = line.split(/("(?:[^"\\]|\\.)*")(\s*:)?/g).filter((x) => x !== undefined && x !== '')
+        return (
+          <span key={i} className="t-line" style={{ animationDelay: `${i * 70}ms` }}>
+            {parts.map((part, j) => {
+              if (/^".*"$/.test(part)) {
+                const isKey = /^\s*:/.test(parts[j + 1] ?? '')
+                return (
+                  <span key={j} className={isKey ? 'j-key' : 'j-str'}>
+                    {part}
+                  </span>
+                )
+              }
+              return (
+                <span key={j} className="j-p">
+                  {part}
+                </span>
+              )
+            })}
+            {'\n'}
+          </span>
+        )
+      })}
+    </pre>
+  )
+}
+
 export function AgentDemo() {
   const [ex, setEx] = useState(0)
   const [step, setStep] = useState<Step>('idle')
@@ -181,7 +212,7 @@ export function AgentDemo() {
         ))}
       </ol>
 
-      <div className="term" aria-live="polite">
+      <div className={`term ${step !== 'idle' && step !== 'done' && step !== 'confirm' ? 'is-busy' : ''}`} aria-live="polite">
         <div className="term-bar">
           <span />
           <span />
@@ -194,9 +225,9 @@ export function AgentDemo() {
             {step === 'typing' && <span className="t-caret" />}
           </div>
           {step === 'planning' && <div className="t-dim">planning…</div>}
-          {reached(step, 'json') && <pre className="t-json">{json}</pre>}
+          {reached(step, 'json') && <JsonLines key={ex} json={json} />}
           {reached(step, 'validate') && step !== 'json' && (
-            <div className={e.valid ? 't-ok' : 't-bad'}>
+            <div className={`t-stamp ${e.valid ? 't-ok' : 't-bad'}`}>
               {e.valid ? `✓ valid action: ${e.action}` : `✗ rejected by schema: ${e.rejectReason}`}
             </div>
           )}
