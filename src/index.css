@@ -2061,3 +2061,26 @@ a:hover .arrow {
     bottom: -14px;
   }
 }
+
+/* NextRun: the real pipeline running */
+.f-clip {
+  margin: 0 0 28px;
+}
+.f-clip img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: #0b0d12;
+  aspect-ratio: 16 / 9;
+}
+.f-clip figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}
+/* an odd last card spans the row instead of sitting alone */
+.pc-grid > .pc-wrap:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
