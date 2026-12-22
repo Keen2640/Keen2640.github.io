@@ -181,6 +181,24 @@ try {
     await page.close()
   }
 
+  // ember-gs year chart: switching the measure and reading a night with the keyboard. Aug 12 is the
+  // default keyboard start; its coordinated EV peak comes straight from the generated data file.
+  {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+    await page.goto(base + '/projects/ember-gs/', { waitUntil: 'networkidle' })
+    const svg = page.locator('.yc-svg')
+    await svg.focus()
+    await page.keyboard.press('ArrowRight')
+    const when = await page.textContent('.yc-when')
+    if (when !== 'Aug 13') fail(`year chart: ArrowRight from Aug 12 shows "${when}", want "Aug 13"`)
+    await page.locator('.yc-metrics [role="radio"]', { hasText: 'Cost' }).click()
+    const title = await page.textContent('.yc-title')
+    if (!/cost/i.test(title ?? '')) fail(`year chart: picking Cost shows title "${title}"`)
+    const legend = await page.locator('.yc .gd-peak').allTextContents()
+    if (legend.length !== 4 || !legend.every((t) => /¢\/kWh/.test(t))) fail(`year chart legend after Cost: ${legend.join(' | ')}`)
+    await page.close()
+  }
+
   // Hand tracking with the model CDN unreachable: the page must say so, in an announced alert,
   // and the ball game must keep working with mouse/touch.
   {
@@ -209,4 +227,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, NextRun eval explorer, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, NextRun eval explorer, ember-gs year chart, Tesla key, /callback/, /ember-gs/`)
