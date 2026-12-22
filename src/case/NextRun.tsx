@@ -8,6 +8,17 @@ export default function NextRun() {
     <CaseShell code={repo} kicker={`Case study · ${nextrun.kicker}`} title="Box scores from a phone: NextRun">
       <p className="cs-lede">{nextrun.summary}</p>
 
+      <figure className="f-clip cs-clip">
+        <img
+          src={`${import.meta.env.BASE_URL}projects/nextrun/nextrun-game.webp`}
+          alt="NextRun running on an outdoor pickup game: court lines mapped onto the floor, players tracked with IDs and team-colored rings, the ball and its flight highlighted, a live scoreboard and a court minimap"
+          width={880}
+          height={495}
+          decoding="async"
+        />
+        <figcaption>Real NextRun output on a pickup game.</figcaption>
+      </figure>
+
       <Stats items={nextrun.metrics} />
 
       <section>

@@ -194,3 +194,7 @@
   color: var(--text);
   background: rgba(255, 122, 61, 0.08);
 }
+
+.cs-clip {
+  margin: 28px 0 0;
+}

@@ -301,6 +301,17 @@ function Featured() {
           <div className="p-period">{p.period}</div>
         </div>
         <p className="f-summary">{p.summary}</p>
+        <figure className="f-clip">
+          <img
+            src={`${import.meta.env.BASE_URL}projects/nextrun/nextrun-game.webp`}
+            alt="NextRun running on an outdoor pickup game: court lines mapped onto the floor, players tracked with IDs and team-colored rings, the ball and its flight highlighted, a live scoreboard and a court minimap"
+            width={880}
+            height={495}
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>Real NextRun output on a pickup game: tracking, team assignment, ball flight, court mapping and the live box score.</figcaption>
+        </figure>
         <div className="f-metrics">
           {p.metrics.map((m) => (
             <div className="metric" key={m.label}>

@@ -59,6 +59,25 @@ export const nextrun: Project = {
 
 export const projects: Project[] = [
   {
+    id: 'llm-engine',
+    name: 'llm-engine',
+    kicker: 'LLM inference engine from scratch · C++17',
+    period: 'Dec 2026 – now',
+    summary:
+      'An inference engine for open language models written from scratch in C++17, with no ML frameworks. It loads GGUF model files, tokenizes text and runs the Qwen2 transformer on the CPU with a KV cache and greedy decoding.',
+    points: [
+      'Memory-mapped GGUF reader that treats model files as untrusted input: every offset, shape and count goes through overflow-checked arithmetic, tested on corrupt and truncated files.',
+      'Byte-level BPE tokenizer, reference ops (matmul, RMSNorm, RoPE, softmax, SwiGLU) and the full Qwen2 forward pass, each checked against an independent NumPy implementation.',
+      'CI builds with GCC and Clang, with AddressSanitizer and UBSan. Next: the real Qwen2.5-0.5B weights, SIMD kernels, quantization and benchmarks against llama.cpp.',
+    ],
+    metrics: [
+      { value: '0', label: 'ML frameworks used' },
+      { value: '6/16', label: 'roadmap phases done' },
+    ],
+    stack: ['C++17', 'CMake', 'GGUF', 'NumPy (tests)', 'GitHub Actions'],
+    links: [{ label: 'Code', href: 'https://github.com/Keen2640/llm-engine' }],
+  },
+  {
     id: 'ember-gs',
     name: 'ember-gs',
     kicker: 'EV charging optimizer · real Tesla, real grid prices',
