@@ -39,7 +39,8 @@ function pathFor(gw: number[]) {
 
 export function GridDemo() {
   const [selected, setSelected] = useState('Shared 11 pm timer')
-  const [t, setT] = useState(N - 1) // index of the playhead
+  const [t, setT] = useState(N - 1) // playhead position in samples (fractional while playing, for smooth motion)
+  const [live, setLive] = useState(false)
   const [playing, setPlaying] = useState(false)
   const svgRef = useRef<SVGSVGElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -59,7 +60,8 @@ export function GridDemo() {
     const dur = 5200
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / dur)
-      setT(Math.round(k * (N - 1)))
+      const e = 1 - Math.pow(1 - k, 1.6) // ease out a little toward morning
+      setT(e * (N - 1))
       if (k < 1) raf.current = requestAnimationFrame(step)
       else setPlaying(false)
     }
@@ -73,6 +75,7 @@ export function GridDemo() {
       ([e]) => {
         if (e.isIntersecting && !started.current) {
           started.current = true
+          setLive(true)
           setT(0)
           play()
         }
@@ -89,24 +92,28 @@ export function GridDemo() {
   const scrub = (clientX: number) => {
     const r = svgRef.current!.getBoundingClientRect()
     const sx = ((clientX - r.left) / r.width) * W
-    const i = Math.round(((sx - PAD.l) / (W - PAD.l - PAD.r)) * (N - 1))
+    const i = ((sx - PAD.l) / (W - PAD.l - PAD.r)) * (N - 1)
     cancelAnimationFrame(raf.current)
     setPlaying(false)
     setT(Math.max(0, Math.min(N - 1, i)))
   }
 
   const sel = paths.find((p) => p.name === selected)!
-  const now = sel.gw[t]
-  const peakSoFar = Math.max(...sel.gw.slice(0, t + 1))
-  const clipW = x(t) - PAD.l
+  const i0 = Math.min(N - 2, Math.floor(t))
+  const frac = t - i0
+  const now = sel.gw[i0] + (sel.gw[i0 + 1] - sel.gw[i0]) * frac
+  const peakSoFar = Math.max(now, ...sel.gw.slice(0, i0 + 1))
+  const peakIdx = sel.gw.indexOf(sel.peak)
+  const xt = PAD.l + (t / (N - 1)) * (W - PAD.l - PAD.r)
+  const clipW = xt - PAD.l
 
   return (
-    <div className="grid-demo" ref={wrapRef}>
+    <div className={`grid-demo ${live ? 'is-live' : ''}`} ref={wrapRef}>
       <div className="gd-head">
         <div>
           <div className="gd-k">EV load on the Texas grid</div>
           <div className="gd-time" aria-live="off">
-            {clock(t)}
+            {clock(Math.round(t))}
             <span className="gd-date"> Aug 12, 2025</span>
           </div>
         </div>
@@ -143,8 +150,8 @@ export function GridDemo() {
             <rect x={PAD.l} y={0} width={Math.max(0, clipW) + 1} height={H} />
           </clipPath>
           <linearGradient id="gd-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor={COLORS[selected]} stopOpacity="0.32" />
-            <stop offset="1" stopColor={COLORS[selected]} stopOpacity="0" />
+            <stop offset="0" className="gd-stop" style={{ stopColor: COLORS[selected], stopOpacity: 0.34 }} />
+            <stop offset="1" className="gd-stop" style={{ stopColor: COLORS[selected], stopOpacity: 0 }} />
           </linearGradient>
         </defs>
         {[0, 2, 4, 6, 8, 10].map((g) => (
@@ -168,14 +175,28 @@ export function GridDemo() {
               d={p.d}
               fill="none"
               stroke={COLORS[p.name]}
-              strokeWidth={p.name === selected ? 3 : 1.5}
-              strokeOpacity={p.name === selected ? 1 : 0.3}
               strokeLinejoin="round"
+              className={`gd-line ${p.name === selected ? 'is-sel' : ''}`}
+              style={{ '--c': COLORS[p.name] } as CSSProperties}
             />
           ))}
         </g>
-        <line x1={x(t)} x2={x(t)} y1={PAD.t} y2={H - PAD.b} className="gd-head-line" />
-        <circle cx={x(t)} cy={y(now)} r={5} fill={COLORS[selected]} className="gd-dot" />
+        <line x1={xt} x2={xt} y1={PAD.t} y2={H - PAD.b} className="gd-head-line" />
+        {t >= peakIdx && (
+          <g key={selected} className="gd-peakmark" style={{ '--c': COLORS[selected] } as CSSProperties}>
+            <circle cx={x(peakIdx)} cy={y(sel.peak)} r={9} className="gd-peakring" />
+            <text
+              x={Math.min(x(peakIdx) + 12, W - PAD.r - 4)}
+              y={y(sel.peak) - 10}
+              textAnchor={x(peakIdx) > W - 170 ? 'end' : 'start'}
+              className="gd-peaklabel"
+            >
+              peak {sel.peak.toFixed(1)} GW at {clock(peakIdx)}
+            </text>
+          </g>
+        )}
+        <circle cx={xt} cy={y(now)} r={11} fill={COLORS[selected]} className="gd-pulse" />
+        <circle cx={xt} cy={y(now)} r={5} fill={COLORS[selected]} className="gd-dot" />
       </svg>
 
       <div className="gd-legend" role="radiogroup" aria-label="Charging strategy">
@@ -197,12 +218,18 @@ export function GridDemo() {
             <span className="gd-swatch" />
             <span className="gd-name">{p.name}</span>
             <span className="gd-peak">{p.peak.toFixed(1)} GW peak</span>
+            <span className="gd-bar" aria-hidden>
+              <span style={{ transform: `scaleX(${live ? p.peak / MAX_GW : 0})` }} />
+            </span>
           </button>
         ))}
       </div>
       <p className="gd-blurb">{BLURB[selected]}</p>
       <div className="gd-foot">
-        <button className="gd-replay" onClick={() => { setT(0); play() }} disabled={playing}>
+        <button className="gd-replay" onClick={() => {
+            setT(0)
+            play()
+          }} disabled={playing}>
           {playing ? 'Playing the night…' : 'Replay the night'}
         </button>
         <span className="gd-src">Real ember-gs results; drag across the chart to scrub.</span>
