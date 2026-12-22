@@ -1,3 +1,5 @@
+import { GridDemo } from '../demos/GridDemo'
+import { YearChart } from '../demos/YearChart'
 import { CaseShell, Figure, Stats, Table } from './components'
 import { headline, singleCar, sources, stressTable, yearTable } from './emberGsData'
 
@@ -20,12 +22,11 @@ export default function EmberGs() {
             charging moves that load to cheap hours, but if every car uses the same timer or the same price signal,
             they all switch on in the same 15 minutes.
           </p>
-          <Figure
-            dir="ember-gs"
-            src="fleet_night.svg"
-            alt="Line chart of EV fleet load over the night of August 12, 2025. Charging on plug-in peaks at 5 GW around 7:30 pm; a shared 11 pm timer jumps to 9.2 GW at 11 pm; each car optimizing alone spikes to 9.1 GW around 3 am; coordinated charging stays near 5.2 GW."
-            caption="One real night (August 12, 2025), one million simulated EVs on real ERCOT demand and prices. Every strategy fully charges every car by morning."
-          />
+          <p>
+            Here is one real night, August 12, 2025. It plays when you scroll to it; pick a strategy or drag across the
+            chart to scrub through the night. Every strategy fully charges every car by morning.
+          </p>
+          <GridDemo />
         </section>
 
         <section>
@@ -38,12 +39,11 @@ export default function EmberGs() {
             slope (how much prices rise per extra gigawatt) was estimated from 2024 data, so nothing was fitted on the
             year being tested.
           </p>
-          <Figure
-            dir="ember-gs"
-            src="fleet_year_2025.svg"
-            alt="Bar charts of 2025 averages per night: peak EV load 5.02, 9.16, 8.92 and 4.93 GW; largest 15-minute jump 0.55, 8.94, 6.40 and 2.67 GW; added to the evening system peak 3.00, 0.89, 0.66 and 0.49 GW; cost 5.38, 3.51, 3.23 and 3.04 cents per kWh, for plug-in, timer, each-car-alone and coordinated charging."
-            caption="Averages over 364 nights of 2025. Coordination cut the EV peak 45% and the worst jump 58% versus every car optimizing alone, and was also the cheapest."
-          />
+          <p>
+            One night can be luck, so I ran all 364 nights of 2025. Coordination cut the EV peak 45% and the worst jump
+            58% versus every car optimizing alone, and it was also the cheapest. Switch the measure to see each night.
+          </p>
+          <YearChart />
           <Table caption="Full year 2025, averages per night, 1 million EVs" {...yearTable} />
         </section>
 
