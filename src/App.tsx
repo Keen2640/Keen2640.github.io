@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, useScroll, useSpring, type Variants } from 'motion/react'
 import { CourtStage } from './hero/CourtStage'
 import { AgentDemo } from './demos/AgentDemo'
 import { GridDemo } from './demos/GridDemo'
-import { QueryBars } from './demos/QueryBars'
+import { CountUp } from './demos/CountUp'
+import { EpicsViz, JobFitViz } from './demos/ProjectViz'
 import { coursework, experience, nextrun, profile, projects, skills, type Project } from './data'
 
 const SECTIONS = [
@@ -171,7 +172,7 @@ function Hero() {
           ['8.5%', 'cheaper EV charging than off-peak'],
         ].map(([v, l], i) => (
           <Reveal key={l} i={i} className="strip-item">
-            <div className="strip-v">{v}</div>
+            <CountUp className="strip-v" value={v} />
             <div className="strip-l">{l}</div>
           </Reveal>
         ))}
@@ -303,7 +304,7 @@ function Featured() {
         <div className="f-metrics">
           {p.metrics.map((m) => (
             <div className="metric" key={m.label}>
-              <div className="metric-v">{m.value}</div>
+              <CountUp className="metric-v" value={m.value} />
               <div className="metric-l">{m.label}</div>
               {m.detail && <div className="metric-d">{m.detail}</div>}
             </div>
@@ -349,7 +350,7 @@ function ProjectCard({ p, i, extra }: { p: Project; i: number; extra?: ReactNode
           <div className="pc-metrics">
             {p.metrics.map((m) => (
               <div key={m.label}>
-                <div className="metric-v sm">{m.value}</div>
+                <CountUp className="metric-v sm" value={m.value} />
                 <div className="metric-l">{m.label}</div>
               </div>
             ))}
@@ -385,7 +386,7 @@ function DemoPanel({ p, title, children, flip }: { p: Project; title: string; ch
           <div className="pc-metrics">
             {p.metrics.map((m) => (
               <div key={m.label}>
-                <div className="metric-v sm">{m.value}</div>
+                <CountUp className="metric-v sm" value={m.value} />
                 <div className="metric-l">{m.label}</div>
               </div>
             ))}
@@ -422,7 +423,7 @@ function Work() {
         </DemoPanel>
         <div className="pc-grid">
           {rest.map((p, i) => (
-            <ProjectCard key={p.id} p={p} i={i} extra={p.id === 'jobfit' ? <QueryBars /> : undefined} />
+            <ProjectCard key={p.id} p={p} i={i} extra={p.id === 'jobfit' ? <JobFitViz /> : p.id === 'epics' ? <EpicsViz /> : undefined} />
           ))}
         </div>
       </div>
@@ -431,11 +432,15 @@ function Work() {
 }
 
 function Experience() {
+  const line = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: line, offset: ['start 70%', 'end 55%'] })
+  const grow = useSpring(scrollYProgress, { stiffness: 120, damping: 30 })
   return (
     <section id="experience" className="section">
       <div className="wrap">
         <SectionHead n="03" kicker="Experience" title={<>Where I've <em>shipped.</em></>} />
-        <div className="timeline">
+        <div className="timeline" ref={line}>
+          <motion.div className="tl-progress" style={{ scaleY: grow }} aria-hidden />
           {experience.map((r, i) => (
             <Reveal key={r.title} i={i} className="tl-item">
               <div className="tl-when">{r.period}</div>
@@ -467,11 +472,22 @@ function Skills() {
           {skills.map((g, i) => (
             <Reveal key={g.group} i={i} className="skill-group">
               <h3>{g.group}</h3>
-              <ul className="chips">
+              <motion.ul
+                className="chips"
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true, margin: '-10% 0px' }}
+                variants={{ show: { transition: { staggerChildren: 0.04, delayChildren: 0.15 } } }}
+              >
                 {g.items.map((s) => (
-                  <li key={s}>{s}</li>
+                  <motion.li
+                    key={s}
+                    variants={{ hidden: { opacity: 0, y: 8, scale: 0.96 }, show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.4, ease } } }}
+                  >
+                    {s}
+                  </motion.li>
                 ))}
-              </ul>
+              </motion.ul>
             </Reveal>
           ))}
         </div>
