@@ -5,11 +5,11 @@ import { HAND_CONNECTIONS, HandTracker, type HandFrame } from './handTracker'
 type HandState = 'off' | 'starting' | 'on' | 'error'
 
 const COLORS = {
-  line: 'rgba(214, 222, 235, 0.42)',
-  accent: '#ff7a3d',
-  teamA: '#c6f36b',
-  teamB: '#7cc4ff',
-  text: '#e9edf3',
+  line: 'rgba(170, 190, 240, 0.40)',
+  accent: '#f97316', // the ball and rim stay basketball orange
+  teamA: '#5b8cff',
+  teamB: '#22d3ee',
+  text: '#e8edf7',
 }
 
 export function CourtStage() {

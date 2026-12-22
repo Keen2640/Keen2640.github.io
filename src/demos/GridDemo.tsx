@@ -5,10 +5,10 @@ import { fleetNight, START_HOUR, STEP_MIN } from './fleetNight'
 // charged four different ways. The night plays out as you watch; drag across the chart to scrub.
 
 const COLORS: Record<string, string> = {
-  'Charge on plug-in': '#7cc4ff',
-  'Shared 11 pm timer': '#ff7a3d',
-  'Each car optimizes alone': '#f2c14e',
-  Coordinated: '#c6f36b',
+  'Charge on plug-in': '#5b8cff',
+  'Shared 11 pm timer': '#fb7185',
+  'Each car optimizes alone': '#fbbf24',
+  Coordinated: '#34d399',
 }
 const BLURB: Record<string, string> = {
   'Charge on plug-in': 'Every car starts charging when it gets home, right into the evening peak.',
