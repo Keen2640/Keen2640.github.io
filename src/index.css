@@ -2066,7 +2066,8 @@ a:hover .arrow {
 .f-clip {
   margin: 0 0 28px;
 }
-.f-clip img {
+.f-clip img,
+.f-clip video {
   display: block;
   width: 100%;
   height: auto;

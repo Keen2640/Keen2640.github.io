@@ -1,6 +1,9 @@
 import { nextrun } from '../data'
+import { EvalExplorer } from '../demos/EvalExplorer'
+import { CLIPS, events, precision, recall } from '../demos/nextrunEval'
 import { CaseShell, Stats, Table } from './components'
 import { measurements, repo } from './nextrunData'
+import { LoopClip } from '../demos/LoopClip'
 
 export default function NextRun() {
   const [training, reid, live] = nextrun.points
@@ -9,17 +12,37 @@ export default function NextRun() {
       <p className="cs-lede">{nextrun.summary}</p>
 
       <figure className="f-clip cs-clip">
-        <img
-          src={`${import.meta.env.BASE_URL}projects/nextrun/nextrun-game.webp`}
-          alt="NextRun running on an outdoor pickup game: court lines mapped onto the floor, players tracked with IDs and team-colored rings, the ball and its flight highlighted, a live scoreboard and a court minimap"
-          width={880}
-          height={495}
-          decoding="async"
-        />
+        <LoopClip eager />
         <figcaption>Real NextRun output on a pickup game.</figcaption>
       </figure>
 
       <Stats items={nextrun.metrics} />
+
+      <section>
+        <h2>Every event, first version vs now</h2>
+        <p>
+          The pipeline is scored on {CLIPS} labelled NBA clips: for each kind of event, did it happen in the clip,
+          and did the pipeline report it? Shots and makes are solid now. Assists and offensive rebounds are not, and
+          the chart shows that too. Pick an event to see every clip.
+        </p>
+        <EvalExplorer />
+        <details className="cs-details">
+          <summary>The same numbers as a table</summary>
+          <Table
+            caption={`Clip-level results, ${CLIPS} clips (first version → current)`}
+            head={['Event', 'Recall', 'Precision', 'Missed', 'False alarms']}
+            rows={events.map((e) => ({
+              strategy: e.name,
+              cells: [
+                `${recall(e.baseline).toFixed(2)} → ${recall(e.current).toFixed(2)}`,
+                `${precision(e.baseline).toFixed(2)} → ${precision(e.current).toFixed(2)}`,
+                `${e.baseline.fn} → ${e.current.fn}`,
+                `${e.baseline.fp} → ${e.current.fp}`,
+              ],
+            }))}
+          />
+        </details>
+      </section>
 
       <section>
         <h2>The pipeline</h2>

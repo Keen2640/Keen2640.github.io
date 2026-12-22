@@ -1,15 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { fleetNight, START_HOUR, STEP_MIN } from './fleetNight'
+import { COLORS } from './strategyColors'
 
 // One real night (Aug 12, 2025) from ember-gs: a million simulated EVs on real ERCOT demand and prices,
 // charged four different ways. The night plays out as you watch; drag across the chart to scrub.
 
-const COLORS: Record<string, string> = {
-  'Charge on plug-in': '#5b8cff',
-  'Shared 11 pm timer': '#fb7185',
-  'Each car optimizes alone': '#fbbf24',
-  Coordinated: '#34d399',
-}
 const BLURB: Record<string, string> = {
   'Charge on plug-in': 'Every car starts charging when it gets home, right into the evening peak.',
   'Shared 11 pm timer': 'Everyone uses the same off-peak timer, so a million cars switch on in the same minute.',
@@ -59,7 +54,8 @@ export function GridDemo() {
     const t0 = performance.now()
     const dur = 5200
     const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / dur)
+      // rAF timestamps are frame start times and can be a little earlier than t0: clamp at 0
+      const k = Math.max(0, Math.min(1, (now - t0) / dur))
       const e = 1 - Math.pow(1 - k, 1.6) // ease out a little toward morning
       setT(e * (N - 1))
       if (k < 1) raf.current = requestAnimationFrame(step)
@@ -99,7 +95,7 @@ export function GridDemo() {
   }
 
   const sel = paths.find((p) => p.name === selected)!
-  const i0 = Math.min(N - 2, Math.floor(t))
+  const i0 = Math.max(0, Math.min(N - 2, Math.floor(t)))
   const frac = t - i0
   const now = sel.gw[i0] + (sel.gw[i0 + 1] - sel.gw[i0]) * frac
   const peakSoFar = Math.max(now, ...sel.gw.slice(0, i0 + 1))

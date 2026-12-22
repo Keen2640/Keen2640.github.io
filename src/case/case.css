@@ -198,3 +198,454 @@
 .cs-clip {
   margin: 28px 0 0;
 }
+
+/* ---------- NextRun eval explorer (src/demos/EvalExplorer.tsx) ---------- */
+/* Series colors: the dataviz reference dark slots (blue, orange, aqua), validated on the #0b1124 demo surface.
+   Caught = blue (the site accent family), missed = orange (warm), false alarm = aqua. */
+.ev-demo {
+  --ev-tp: #338ced;
+  --ev-fn: #e76624;
+  --ev-fp: #00a888;
+  --ev-tn: #1c2440;
+  margin: 28px 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: #0b1124;
+  padding: 18px 18px 16px;
+}
+.ev-head,
+.ev-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ev-title {
+  font-family: var(--display);
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.ev-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+}
+.ev-switch button {
+  font: 500 13px var(--body);
+  color: var(--dim);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 13px;
+  min-height: 34px;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.ev-switch button.is-on {
+  background: var(--text);
+  color: #0b1124;
+}
+.ev-switch button:focus-visible,
+.ev-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cs .ev-def {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mute);
+  margin: 10px 0 14px;
+  min-height: 3em; /* both definitions fit in two lines: switching doesn't shift the layout */
+}
+.ev-key {
+  display: flex;
+  gap: 18px;
+  font-size: 12.5px;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.ev-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ev-ring,
+.ev-fill {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.ev-ring {
+  border: 2px solid #8d95a3;
+}
+.ev-key .ev-ring {
+  background: #0b1124;
+}
+.ev-fill {
+  background: var(--ev-tp);
+  box-shadow: 0 0 0 2px #0b1124;
+}
+
+.ev-rows {
+  display: grid;
+  gap: 2px;
+}
+.ev-row {
+  display: grid;
+  grid-template-columns: 10.5rem 1fr 6.6rem;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--dim);
+  font: 14px var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.ev-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.ev-row.is-on {
+  background: var(--panel);
+  border-color: var(--line-2);
+  color: var(--text);
+}
+.ev-track {
+  position: relative;
+  container-type: inline-size; /* the dots move in cqw: track widths */
+  height: 20px;
+  margin: 0 6px; /* room for the dots at 0 and 1 */
+}
+.ev-axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.ev-bar {
+  position: absolute;
+  inset: 8px 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(51, 140, 237, 0.15), rgba(51, 140, 237, 0.75));
+  transform-origin: 0 50%;
+  transform: translateX(calc(var(--lo) * 100%)) scaleX(var(--len));
+}
+.ev-row.is-down .ev-bar {
+  background: linear-gradient(90deg, rgba(51, 140, 237, 0.75), rgba(51, 140, 237, 0.15));
+}
+.ev-pos {
+  position: absolute; /* a zero-width anchor, so nothing sticks out past the track */
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  pointer-events: none;
+}
+.ev-pos i {
+  position: absolute;
+  top: 4px;
+  left: -6px;
+}
+.ev-pos-b {
+  transform: translateX(calc(var(--b) * 100cqw));
+}
+.ev-pos-c {
+  transform: translateX(calc(var(--c) * 100cqw));
+}
+.ev-val {
+  font-family: var(--mono);
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ev-was {
+  color: var(--mute);
+}
+.ev-scale {
+  display: grid;
+  grid-template-columns: 10.5rem 1fr 6.6rem;
+  gap: 14px;
+  padding: 0 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--mute);
+}
+.ev-scale span:nth-child(1) {
+  grid-column: 2;
+  grid-row: 1;
+  margin-left: 6px;
+}
+.ev-scale span:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+}
+.ev-scale span:nth-child(3) {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  margin-right: 6px;
+}
+
+.ev-detail {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.ev-dname {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ev-dsub {
+  font-size: 13px;
+  color: var(--mute);
+}
+.cs .ev-note {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text);
+  margin: 12px 0 14px;
+  min-height: 3.1em; /* two lines (desktop): changing events doesn't shift the layout */
+}
+.ev-waffle {
+  display: grid;
+  grid-template-columns: repeat(27, minmax(0, 1fr));
+  gap: 2px;
+}
+@media (min-width: 561px) {
+  .ev-waffle {
+    grid-template-columns: repeat(46, minmax(0, 1fr));
+  }
+}
+.ev-waffle span {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--ev-tn);
+  transition: background-color 0.35s ease;
+  transition-delay: calc(var(--i) * 0.9ms);
+}
+.ev-waffle .is-tp,
+.ev-legend .is-tp {
+  background: var(--ev-tp);
+}
+.ev-waffle .is-fn,
+.ev-legend .is-fn {
+  background: var(--ev-fn);
+}
+.ev-waffle .is-fp,
+.ev-legend .is-fp {
+  background: var(--ev-fp);
+}
+.ev-legend .is-tn {
+  background: var(--ev-tn);
+  outline: 1px solid rgba(255, 255, 255, 0.2);
+}
+.ev-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 0;
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.ev-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ev-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+.ev-count {
+  font-family: var(--mono);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ev-demo .gd-src {
+  font-size: 12px;
+  color: var(--mute);
+  margin: 4px 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ev-bar,
+  .ev-pos-c {
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ev-row:nth-child(2) .ev-bar, .ev-row:nth-child(2) .ev-pos-c { transition-delay: 60ms; }
+  .ev-row:nth-child(3) .ev-bar, .ev-row:nth-child(3) .ev-pos-c { transition-delay: 120ms; }
+  .ev-row:nth-child(4) .ev-bar, .ev-row:nth-child(4) .ev-pos-c { transition-delay: 180ms; }
+  .ev-row:nth-child(5) .ev-bar, .ev-row:nth-child(5) .ev-pos-c { transition-delay: 240ms; }
+  .ev-row:nth-child(6) .ev-bar, .ev-row:nth-child(6) .ev-pos-c { transition-delay: 300ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ev-waffle span {
+    transition: none;
+  }
+}
+@media (max-width: 560px) {
+  .ev-demo {
+    padding: 14px 12px 12px;
+    margin-left: -6px;
+    margin-right: -6px;
+  }
+  .ev-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'name val' 'track track';
+    gap: 4px 10px;
+    padding: 8px 10px;
+  }
+  .ev-name { grid-area: name; }
+  .ev-val { grid-area: val; }
+  .ev-track { grid-area: track; }
+  .ev-scale { grid-template-columns: 1fr; }
+  .ev-scale span:nth-child(n) { grid-column: 1; }
+  .cs .ev-note { min-height: 6.2em; } /* four lines on a phone */
+}
+.cs-details {
+  margin: 14px 0 0;
+}
+.cs-details summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--dim);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.cs-details summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- ember-gs: the night demo and the full-year chart on the case page ---------- */
+.cs .grid-demo,
+.yc {
+  margin: 28px 0 8px;
+}
+.yc {
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: #0b1124;
+  padding: 16px 16px 14px;
+}
+.yc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+.yc-title {
+  font-family: var(--display);
+  font-size: clamp(19px, 2.6vw, 24px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin-top: 2px;
+  white-space: nowrap; /* short titles: one line at every width, so switching never shifts the chart */
+}
+.yc-when {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  min-width: 11ch;
+  text-align: right;
+}
+.yc-metrics {
+  margin: 12px 0 6px;
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+.yc-svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  border-radius: 8px;
+}
+.yc-svg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.yc-mark {
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-dasharray: 2 4;
+}
+.yc-lines {
+  clip-path: inset(0 0 0 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yc-svg:not(.is-shown) .yc-lines {
+    clip-path: inset(0 100% 0 0);
+  }
+  .yc-lines {
+    transition: clip-path 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .yc-lines path {
+    transition: stroke-opacity 0.25s, stroke-width 0.25s;
+  }
+}
+.yc .gd-src {
+  font-size: 12px;
+  color: var(--mute);
+  margin: 10px 2px 0;
+  line-height: 1.5;
+}
+@media (max-width: 560px) {
+  .yc {
+    padding: 14px 12px 12px;
+    margin-left: -6px;
+    margin-right: -6px;
+  }
+  .yc-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .yc-title {
+    font-size: 19px;
+  }
+}
+/* The homepage enlarges .gd-axis on phones because its night chart is scaled down; this chart is
+   drawn at its real pixel width, so its labels stay 11 px. */
+.yc-svg .gd-axis {
+  font-size: 11px;
+}
+/* the demos keep their own type scale inside the article (.cs p would enlarge them) */
+.cs .grid-demo .gd-blurb {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.cs .grid-demo .gd-src,
+.cs .yc .gd-src {
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* on the tinted, selected legend button the muted value text drops below 4.5:1: brighten it */
+.cs .gd-opt.is-on .gd-peak {
+  color: var(--dim);
+}
