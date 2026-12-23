@@ -7,6 +7,7 @@ import { CountUp } from './demos/CountUp'
 import { EpicsViz, JobFitViz } from './demos/ProjectViz'
 import { coursework, experience, nextrun, profile, projects, skills, type Project } from './data'
 import { LoopClip } from './demos/LoopClip'
+import { Tour } from './demos/Tour'
 
 const SECTIONS = [
   { id: 'about', label: 'About' },
@@ -120,7 +121,7 @@ function Nav() {
 
 const WORDS = ['computer vision', 'ML systems', 'full-stack apps']
 
-function Hero() {
+function Hero({ onTour }: { onTour: () => void }) {
   const [w, setW] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setW((x) => (x + 1) % WORDS.length), 2600)
@@ -153,14 +154,18 @@ function Hero() {
             and measure whether they actually work. Right now: teaching a phone camera to keep the box score of a basketball game.
           </motion.p>
           <motion.div className="hero-actions" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.6 }}>
-            <a className="btn btn-primary" href="#work">
+            <button className="btn btn-primary btn-tour" onClick={onTour}>
+              <span className="tour-play" aria-hidden="true" />
+              The 30-second version
+            </button>
+            <a className="btn" href="#work">
               See the work
             </a>
-            <a className="btn" href={profile.linkedin} target="_blank" rel="noreferrer">
-              LinkedIn <Arrow />
+            <a className="btn btn-round" href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn">
+              <LinkedInIcon />
             </a>
-            <a className="btn" href={profile.github} target="_blank" rel="noreferrer">
-              GitHub <Arrow />
+            <a className="btn btn-round" href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+              <GitHubIcon />
             </a>
           </motion.div>
         </div>
@@ -625,14 +630,26 @@ function Contact() {
 }
 
 export default function App() {
+  // The tour also opens from a link to /#tour (handy to send to someone)
+  const [tour, setTour] = useState(() => window.location.hash === '#tour')
+  useEffect(() => {
+    const onHash = () => window.location.hash === '#tour' && setTour(true)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const closeTour = () => {
+    setTour(false)
+    if (window.location.hash === '#tour') history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
   return (
     <MotionConfig reducedMotion="user">
+      <Tour open={tour} onClose={closeTour} />
       <a className="skip" href="#about">
         Skip to content
       </a>
       <Nav />
       <main>
-        <Hero />
+        <Hero onTour={() => setTour(true)} />
         <About />
         <Work />
         <Experience />

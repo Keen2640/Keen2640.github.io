@@ -64,15 +64,15 @@ export const projects: Project[] = [
     kicker: 'LLM inference engine from scratch · C++17',
     period: 'Dec 2026 – now',
     summary:
-      'An inference engine for open language models written from scratch in C++17, with no ML frameworks. It loads GGUF model files, tokenizes text and runs the Qwen2 transformer on the CPU with a KV cache and greedy decoding.',
+      'An inference engine for open language models written from scratch in C++17, with no ML frameworks. It loads GGUF model files, tokenizes text and runs Qwen2.5-0.5B-Instruct on the CPU with a KV cache and greedy decoding, and it matches an independent reference layer by layer on the real weights.',
     points: [
-      'Memory-mapped GGUF reader that treats model files as untrusted input: every offset, shape and count goes through overflow-checked arithmetic, tested on corrupt and truncated files.',
-      'Byte-level BPE tokenizer, reference ops (matmul, RMSNorm, RoPE, softmax, SwiGLU) and the full Qwen2 forward pass, each checked against an independent NumPy implementation.',
-      'CI builds with GCC and Clang, with AddressSanitizer and UBSan. Next: the real Qwen2.5-0.5B weights, SIMD kernels, quantization and benchmarks against llama.cpp.',
+      'Checked against an independent float64 reference on the real Qwen2.5-0.5B weights: worst relative error 2.9e-5 across all 24 layers on five prompts, every greedy token identical. The tokenizer matches Hugging Face on 2,671 texts.',
+      'An AVX2 + FMA matmul, chosen at run time, made decoding 3.4x faster (1.4 → 4.8 tokens/s on one thread) and a 75-token prefill 16x faster.',
+      'Memory-mapped GGUF reader that treats model files as untrusted input, with overflow-checked arithmetic. CI builds with GCC and Clang under AddressSanitizer and UBSan. Next: quantization, threads and benchmarks against llama.cpp.',
     ],
     metrics: [
-      { value: '0', label: 'ML frameworks used' },
-      { value: '6/16', label: 'roadmap phases done' },
+      { value: '3.4x', label: 'faster decoding with AVX2' },
+      { value: '24/24', label: 'layers match the reference' },
     ],
     stack: ['C++17', 'CMake', 'GGUF', 'NumPy (tests)', 'GitHub Actions'],
     links: [{ label: 'Code', href: 'https://github.com/Keen2640/llm-engine' }],
