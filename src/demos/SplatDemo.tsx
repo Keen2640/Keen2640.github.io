@@ -15,19 +15,28 @@ export function SplatDemo() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches || !!saveData
   })
 
+  // Load only once the panel has stayed in view for a moment, so smooth-scrolling past it (a nav
+  // link to Contact, say) doesn't start a 4 MB download nobody sees.
   useEffect(() => {
     if (manual) return
+    let timer = 0
     const io = new IntersectionObserver(
       ([e]) => {
+        clearTimeout(timer)
         if (e.isIntersecting) {
-          setLive(true)
-          io.disconnect()
+          timer = window.setTimeout(() => {
+            setLive(true)
+            io.disconnect()
+          }, 400)
         }
       },
       { threshold: 0.35 },
     )
     io.observe(ref.current!)
-    return () => io.disconnect()
+    return () => {
+      clearTimeout(timer)
+      io.disconnect()
+    }
   }, [manual])
 
   return (
@@ -39,7 +48,6 @@ export function SplatDemo() {
           className="splat-frame"
           src={`${DEMO}?embed`}
           title="splatcore training replay: a live 3D view you can orbit, with ground truth and depth comparisons"
-          loading="lazy"
         />
       ) : (
         <button type="button" className="splat-load" onClick={() => setLive(true)}>
