@@ -507,6 +507,23 @@ a:hover .arrow {
 .hud-sep {
   color: var(--mute);
 }
+.hud-streak {
+  top: 34px; /* its own line under the score, so it never runs into the top-left label */
+  right: 16px;
+  gap: 6px;
+}
+/* three makes in a row: the streak lights up in the ball's orange */
+.hud-hot {
+  color: #fdba74;
+  text-shadow: 0 0 12px rgba(249, 115, 22, 0.55);
+}
+.stage-canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.stage-canvas.is-aiming {
+  cursor: crosshair;
+}
 .corner {
   position: absolute;
   width: 16px;

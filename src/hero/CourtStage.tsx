@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { CourtSim, type SimStats } from './sim'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { CourtSim, loadBest, type AimMode, type SimStats } from './sim'
 import { HAND_CONNECTIONS, HandTracker, type HandFrame } from './handTracker'
 
 type HandState = 'off' | 'starting' | 'on' | 'error'
@@ -18,7 +18,15 @@ export function CourtStage() {
   const camCanvas = useRef<HTMLCanvasElement>(null)
   const simRef = useRef<CourtSim | null>(null)
   const tracker = useRef<HandTracker | null>(null)
-  const [stats, setStats] = useState<SimStats>({ shots: 0, points: 0, youMade: 0, youShots: 0 })
+  // the best streak is remembered in localStorage (nothing else is stored)
+  const [stats, setStats] = useState<SimStats>(() => ({ shots: 0, points: 0, youMade: 0, youShots: 0, streak: 0, best: loadBest() }))
+  const [aim, setAim] = useState<AimMode>(null)
+  const [tiltNote, setTiltNote] = useState('')
+  const tiltOff = useRef<(() => void) | null>(null)
+  // tilt needs a phone or tablet with a motion sensor; desktops get the arrow keys instead
+  const [canTilt] = useState(
+    () => typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && window.matchMedia('(pointer: coarse)').matches,
+  )
   const [hand, setHand] = useState<HandState>('off')
   const [handSeen, setHandSeen] = useState(false)
   const [error, setError] = useState('')
@@ -81,6 +89,10 @@ export function CourtStage() {
     const onDown = (e: PointerEvent) => {
       if (tracker.current) return // the hand is in charge
       const sim = simRef.current!
+      if (sim.aimMode) {
+        sim.aimShoot() // aim mode: a tap anywhere shoots
+        return
+      }
       const p = local(e)
       const source = e.pointerType === 'mouse' || e.pointerType === 'pen' ? 'mouse' : 'touch'
       sim.pointer = { ...p, down: true, source }
@@ -116,7 +128,81 @@ export function CourtStage() {
     }
   }, [])
 
-  useEffect(() => () => tracker.current?.stop(), [])
+  useEffect(
+    () => () => {
+      tracker.current?.stop()
+      tiltOff.current?.()
+    },
+    [],
+  )
+
+  const setAimMode = (mode: AimMode) => {
+    simRef.current?.setAimMode(mode)
+    setAim(mode)
+  }
+
+  const stopTilt = () => {
+    tiltOff.current?.()
+    tiltOff.current = null
+    setAimMode(null)
+  }
+
+  const toggleTilt = async () => {
+    if (aim === 'tilt') return stopTilt()
+    setTiltNote('')
+    // iOS asks for motion permission, and only from a tap
+    const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }
+    if (typeof DOE.requestPermission === 'function') {
+      try {
+        if ((await DOE.requestPermission()) !== 'granted') {
+          setTiltNote('Motion access was declined. You can still flick the ball.')
+          return
+        }
+      } catch {
+        setTiltNote('Motion access is not available here. You can still flick the ball.')
+        return
+      }
+    }
+    let seen = false
+    const onTilt = (e: DeviceOrientationEvent) => {
+      const sim = simRef.current
+      if (!sim || e.gamma === null) return
+      seen = true
+      // left-right tilt; in landscape the phone's beta axis is the left-right one
+      const angle = screen.orientation?.angle ?? 0
+      const lr = angle === 90 ? e.beta! : angle === 270 || angle === -90 ? -e.beta! : e.gamma
+      sim.aim = Math.max(-1, Math.min(1, lr / 25))
+    }
+    window.addEventListener('deviceorientation', onTilt)
+    const check = window.setTimeout(() => {
+      if (!seen) {
+        stopTilt()
+        setTiltNote('No motion sensor found. You can still flick the ball.')
+      }
+    }, 1500)
+    tiltOff.current = () => {
+      window.removeEventListener('deviceorientation', onTilt)
+      window.clearTimeout(check)
+    }
+    setAimMode('tilt')
+  }
+
+  // keyboard play: arrow keys aim, Space or Enter shoots, Escape stops
+  const onKey = (e: KeyboardEvent) => {
+    const sim = simRef.current
+    if (!sim || tracker.current) return
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      if (!sim.aimMode) setAimMode('keys')
+      if (sim.aimMode === 'keys') sim.aim = Math.max(-1, Math.min(1, sim.aim + (e.key === 'ArrowLeft' ? -0.06 : 0.06)))
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault()
+      if (!sim.aimMode) setAimMode('keys')
+      else sim.aimShoot()
+    } else if (e.key === 'Escape' && sim.aimMode === 'keys') {
+      setAimMode(null)
+    }
+  }
 
   const drawCam = (f: HandFrame, video: HTMLVideoElement) => {
     const c = camCanvas.current
@@ -203,9 +289,12 @@ export function CourtStage() {
       <div className="stage-frame">
         <canvas
           ref={canvas}
-          className={`stage-canvas ${grabbing ? 'is-grabbing' : ''}`}
-          aria-label="Interactive basketball court drawn like a computer-vision overlay. Grab the ball and flick it at the rim."
+          className={`stage-canvas ${grabbing ? 'is-grabbing' : ''} ${aim ? 'is-aiming' : ''}`}
+          aria-label="Interactive basketball court drawn like a computer-vision overlay. Grab the ball and flick it at the rim, or use the left and right arrow keys to aim and Space to shoot."
           role="img"
+          tabIndex={0}
+          onKeyDown={onKey}
+          onBlur={() => aim === 'keys' && setAimMode(null)}
         />
         <div className="hud hud-tl">
           <span className="live-dot" aria-hidden /> live
@@ -220,6 +309,12 @@ export function CourtStage() {
             <span className="hud-dim">you</span> {youLine}
           </span>
         </div>
+        {(stats.youShots > 0 || stats.best > 0) && (
+          <div className={`hud hud-streak ${stats.streak >= 3 ? 'hud-hot' : ''}`}>
+            <span className="hud-dim">streak</span> {stats.streak}
+            {stats.best > 0 && <span className="hud-dim">· best {stats.best}</span>}
+          </div>
+        )}
         <span className="corner c1" />
         <span className="corner c2" />
         <span className="corner c3" />
@@ -237,13 +332,35 @@ export function CourtStage() {
         <p className="stage-hint">
           {hand === 'on'
             ? 'Pinch to grab the ball, flick up toward the rim, and let go.'
-            : 'Grab the ball and flick it at the rim.'}
+            : aim === 'tilt'
+              ? 'Tilt your phone to line the circle up with the rim, then tap.'
+              : aim === 'keys'
+                ? '← → to aim, Space to shoot, Esc to stop.'
+                : 'Grab the ball and flick it at the rim.'}
         </p>
-        <button className={`hand-btn ${hand === 'on' ? 'is-on' : ''}`} onClick={toggleHand} disabled={hand === 'starting'}>
+        {canTilt && hand !== 'on' && (
+          <button className={`hand-btn ${aim === 'tilt' ? 'is-on' : ''}`} onClick={toggleTilt} aria-pressed={aim === 'tilt'}>
+            <TiltIcon />
+            {aim === 'tilt' ? 'Stop tilt' : 'Tilt to aim'}
+          </button>
+        )}
+        <button
+          className={`hand-btn ${hand === 'on' ? 'is-on' : ''}`}
+          onClick={() => {
+            if (aim) stopTilt()
+            toggleHand()
+          }}
+          disabled={hand === 'starting'}
+        >
           <HandIcon />
           {hand === 'on' ? 'Stop camera' : hand === 'starting' ? 'Starting…' : 'Play with your hand'}
         </button>
       </div>
+      {tiltNote && (
+        <p className="stage-error" role="alert">
+          {tiltNote}
+        </p>
+      )}
       {hand === 'error' && (
         <p className="stage-error" role="alert">
           {error}
@@ -253,6 +370,15 @@ export function CourtStage() {
         <p className="stage-note">Hand tracking runs in your browser; no video leaves your device.</p>
       )}
     </div>
+  )
+}
+
+function TiltIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(-15 12 12)" />
+      <path d="M3 8a10 10 0 0 0 0 8M21 8a10 10 0 0 1 0 8" />
+    </svg>
   )
 }
 
