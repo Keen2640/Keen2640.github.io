@@ -60,6 +60,7 @@ next one too. Add new ideas at the bottom of the right list.
 ### Content
 - [x] ember-gs case-study page (`/projects/ember-gs`): the herding problem, the 2025 full-year results and the 2023 emergency replay, using the charts and numbers from the ember-gs repo (`docs/FLEET.md`, `results/`)
 - [x] llm-engine project card once that repo has a working CPU forward pass (link the benchmark, not plans)
+- [x] splatcore demo panel: the live 3D viewer from keen2640.github.io/splatcore/ embedded with `?embed`, poster first and loaded only when the panel scrolls into view (click to load with reduced motion or Data Saver). Numbers from the splatcore README and `web/data/manifest.json`.
 - [x] NextRun case-study page built from the numbers already in `src/data.ts`
 - [ ] "Notes" section: short engineering write-ups taken from project engineering logs (e.g. "Why net load, not demand, predicts grid emergencies")
 
