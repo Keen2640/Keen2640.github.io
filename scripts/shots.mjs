@@ -31,11 +31,13 @@ try {
     await page.screenshot({ path: `${OUT}${name}-${size}.png` })
     // scroll through once so lazy sections and scroll-driven reveals render, then capture it all
     await page.evaluate(async () => {
-      for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
-        scrollTo(0, y)
+      // behavior 'instant': the site sets scroll-behavior: smooth, which would make each step an
+      // animation that never gets far in 120 ms, leaving most sections unrevealed (blank) in the shot
+      for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+        scrollTo({ top: y, behavior: 'instant' })
         await new Promise((r) => setTimeout(r, 120))
       }
-      scrollTo(0, 0)
+      scrollTo({ top: 0, behavior: 'instant' })
     })
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(600)
