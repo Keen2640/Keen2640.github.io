@@ -5,7 +5,7 @@
 //   npm run build && npm run lighthouse
 // Needs Chrome: set CHROME_PATH (CI points it at Playwright's Chromium).
 import { execFile } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -53,4 +53,16 @@ for (const [k, min] of Object.entries(BUDGET)) {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${k.padEnd(15)} ${String(m).padStart(3)}  (runs ${scores[k].join(', ')}; budget ${min})`)
 }
 vitals.forEach((v, i) => console.log(`  run ${i + 1}: ${v}`))
+// LH_SUMMARY=file.md writes the same result as a Markdown table (CI posts it on the PR)
+if (process.env.LH_SUMMARY) {
+  const rows = Object.entries(BUDGET).map(([k, min]) => {
+    const m = median(scores[k])
+    return `| ${k} | ${m >= min ? '✅' : '❌'} **${m}** | ${min} | ${scores[k].join(', ')} |`
+  })
+  writeFileSync(process.env.LH_SUMMARY, [
+    `Lighthouse, mobile, median of ${RUNS} runs:`, '',
+    '| Category | Score | Budget | Runs |', '|---|---|---|---|', ...rows, '',
+    ...vitals.map((v, i) => `Run ${i + 1}: ${v}`), '',
+  ].join('\n'))
+}
 process.exit(failed ? 1 : 0)

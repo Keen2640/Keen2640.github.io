@@ -16,9 +16,14 @@ npm run build    # static site in dist/
 npm run preview  # serve the build locally
 npm run smoke    # after a build: browser smoke test of dist/ (see below)
 npm run lighthouse  # after a build: Lighthouse budget, mobile, median of 3 runs (needs CHROME_PATH)
+npm run shots    # after a build: phone and desktop screenshots of every page in shots/
 ```
 
 ## Checks on every pull request
+
+Each PR also gets one bot comment, updated on every push, with phone and desktop
+screenshots of every page (click for the full page) and the Lighthouse scores. The
+images are stored on the `pr-previews` branch, which is never deployed.
 
 `.github/workflows/pr-checks.yml` runs `npm run lint`, `npm run build`, `npm run smoke` and `npm run lighthouse` on each PR.
 The Lighthouse budget (`scripts/lighthouse.mjs`) fails a PR if the median mobile score drops below 90 for

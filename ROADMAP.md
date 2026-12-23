@@ -27,6 +27,9 @@ next one too. Add new ideas at the bottom of the right list.
   what people remember. New work should favor real, interactive demos built from
   committed results over more text.
 - Write copy plainly and in first person; avoid filler phrases.
+- **Look at the preview.** Every PR gets an automatic comment with phone and desktop
+  screenshots of each page and the Lighthouse scores. Read it after CI finishes and fix
+  anything that looks off before asking for review; mention what you checked in the PR.
 
 ## Backlog
 
@@ -41,6 +44,11 @@ next one too. Add new ideas at the bottom of the right list.
 - [ ] "How I measure" strip on the homepage: three short cards (test sets, baselines, reproducible commands) linking into the case studies. Only claims the case studies already support.
 - [ ] JobFit case study (`/projects/jobfit/`) from the jobfit repo's committed results: classifier vs. baseline, the 24.4 → 7.2 ms query plan before and after, and the API latency numbers.
 - [ ] AIOS case study (`/projects/aios/`) from the AIOS repo: the action pipeline (request → schema → confirm → run → log) as an interactive diagram.
+- [ ] llm-engine tokenizer playground: compile llm-engine's own byte-level BPE tokenizer (C++17) to WebAssembly with Emscripten and let visitors type text and watch it split into Qwen2 tokens live (colored chips, token ids, count), lazy-loaded only when the section scrolls into view. Build the WASM in CI from the llm-engine repo at a pinned commit; link the source.
+- [ ] llm-engine benchmark chart on the card or a case study: the reference vs. SIMD matmul numbers from llm-engine's committed benchmark output and engineering log, animated, with the command that reproduces them. Keep the card's phase count in sync with llm-engine's ROADMAP.md.
+- [ ] "Built in public" changelog: a `/changelog/` page and a small "updated N days ago · what changed" pill in the hero, generated at build time from merged pull requests (GitHub API with the workflow's own token in deploy.yml, no secrets), each entry with its one-line summary and date.
+- [ ] Command palette (Cmd/Ctrl+K, and a button on phones): jump to any section, case study, demo or repo; fully keyboard and screen-reader accessible.
+- [ ] Case-study scrollytelling: on `/projects/nextrun/`, pin the clip and step through detect → track → court mapping → events as you scroll, each step backed by a number from the evals.
 
 ### Quality and reliability
 - [x] PR check workflow: run `npm ci`, `npm run lint`, `npm run build` on every pull request (deploy stays main-only)
