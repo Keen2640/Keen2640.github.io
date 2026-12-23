@@ -19,7 +19,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm run build
+      - id: build
+        run: npm run build
       - name: Install Chromium for the smoke test
         run: npx playwright install --with-deps chromium
       - name: Smoke test the built site
@@ -27,4 +28,84 @@ jobs:
       - name: Lighthouse budget (mobile, median of 3 runs)
         run: |
           export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          npm run lighthouse
+          LH_SUMMARY=lighthouse.md npm run lighthouse
+      # Screenshots for the preview comment; they run even when the budget above fails,
+      # so a reviewer can see what broke.
+      - name: Screenshots (phone and desktop, every page)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run shots
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        with:
+          name: preview
+          path: |
+            shots/
+            lighthouse.md
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Posts the screenshots and Lighthouse scores on the pull request, updating one comment
+  # per PR. Images live on the `pr-previews` branch (never deployed). Skipped for forks,
+  # whose token can't write.
+  preview:
+    needs: check
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: pr-previews
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview
+          path: preview
+        continue-on-error: true
+      - name: Publish screenshots and comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          CHECK: ${{ needs.check.result }}
+        run: |
+          set -euo pipefail
+          [ -d preview/shots ] || { echo "no screenshots (build failed)"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin pr-previews; then
+            git worktree add -B pr-previews previews FETCH_HEAD
+          else
+            git worktree add --orphan -b pr-previews previews
+          fi
+          short="${SHA::7}"
+          rm -rf "previews/pr-$PR" && mkdir -p "previews/pr-$PR/$short"
+          cp preview/shots/*.png "previews/pr-$PR/$short/"
+          (cd previews && git add -A && git commit -qm "Preview for #$PR at $short" && git push -q origin pr-previews)
+          raw="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pr-previews/pr-$PR/$short"
+          img() { echo "<a href=\"$raw/$1-full.png\"><img src=\"$raw/$1.png\" width=\"$2\"></a>"; }
+          status="✅ lint, build, smoke test and Lighthouse budget passed"
+          [ "$CHECK" = success ] || status="❌ checks failed: see the PR check log"
+          {
+            echo "<!-- site-preview -->"
+            echo "### Site preview at \`$short\`"
+            echo "$status"
+            echo
+            for p in home nextrun ember-gs; do
+              echo "**$p**  "
+              echo "$(img $p-phone 180) $(img $p-desktop 560)"
+              echo
+            done
+            echo "<sub>First screen shown; click an image for the full page. Dark scheme, Chromium.</sub>"
+            echo
+            [ -f preview/lighthouse.md ] && cat preview/lighthouse.md
+          } > comment.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '[.[] | select(.body | startswith("<!-- site-preview -->"))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --body-file comment.md
+          fi
