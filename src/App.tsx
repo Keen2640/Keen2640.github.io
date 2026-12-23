@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { motion, useScroll, useSpring, type Variants } from 'motion/react'
+import { MotionConfig, motion, useScroll, useSpring, type Variants } from 'motion/react'
 import { CourtStage } from './hero/CourtStage'
 import { AgentDemo } from './demos/AgentDemo'
 import { GridDemo } from './demos/GridDemo'
@@ -7,6 +7,7 @@ import { CountUp } from './demos/CountUp'
 import { EpicsViz, JobFitViz } from './demos/ProjectViz'
 import { coursework, experience, nextrun, profile, projects, skills, type Project } from './data'
 import { LoopClip } from './demos/LoopClip'
+import { Tour } from './demos/Tour'
 
 const SECTIONS = [
   { id: 'about', label: 'About' },
@@ -20,8 +21,8 @@ const ease = [0.22, 1, 0.36, 1] as const
 const YEAR = new Date().getFullYear()
 
 const rise: Variants = {
-  hidden: { opacity: 0, y: 28 },
-  show: (i: number = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.8, ease, delay: i * 0.08 } }),
+  hidden: { opacity: 0, y: 28, filter: 'blur(6px)' },
+  show: (i: number = 0) => ({ opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.8, ease, delay: i * 0.08 } }),
 }
 
 function Reveal({ children, i = 0, className }: { children: ReactNode; i?: number; className?: string }) {
@@ -96,6 +97,9 @@ function Nav() {
             {SECTIONS.map((s, i) => (
               <li key={s.id}>
                 <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''} onClick={() => setOpen(false)}>
+                  {active === s.id && (
+                    <motion.span className="nav-pill" layoutId="nav-pill" transition={{ type: 'spring', stiffness: 380, damping: 34 }} aria-hidden />
+                  )}
                   <span className="nav-n">0{i + 1}</span>
                   {s.label}
                 </a>
@@ -117,7 +121,7 @@ function Nav() {
 
 const WORDS = ['computer vision', 'ML systems', 'full-stack apps']
 
-function Hero() {
+function Hero({ onTour }: { onTour: () => void }) {
   const [w, setW] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setW((x) => (x + 1) % WORDS.length), 2600)
@@ -150,14 +154,18 @@ function Hero() {
             and measure whether they actually work. Right now: teaching a phone camera to keep the box score of a basketball game.
           </motion.p>
           <motion.div className="hero-actions" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.6 }}>
-            <a className="btn btn-primary" href="#work">
+            <button className="btn btn-primary btn-tour" onClick={onTour}>
+              <span className="tour-play" aria-hidden="true" />
+              The 30-second version
+            </button>
+            <a className="btn" href="#work">
               See the work
             </a>
-            <a className="btn" href={profile.linkedin} target="_blank" rel="noreferrer">
-              LinkedIn <Arrow />
+            <a className="btn btn-round" href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn">
+              <LinkedInIcon />
             </a>
-            <a className="btn" href={profile.github} target="_blank" rel="noreferrer">
-              GitHub <Arrow />
+            <a className="btn btn-round" href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+              <GitHubIcon />
             </a>
           </motion.div>
         </div>
@@ -501,31 +509,120 @@ function Skills() {
   )
 }
 
+const STATUS: [string, string][] = [
+  ['status', 'open to internships'],
+  ['when', 'Summer 2027'],
+  ['roles', 'SWE · ML · computer vision'],
+  ['school', 'UT Dallas · May 2028'],
+  ['based', profile.location],
+  ['reply', 'LinkedIn is fastest'],
+]
+
+const line: Variants = {
+  hidden: { opacity: 0, x: -8 },
+  show: (i: number) => ({ opacity: 1, x: 0, transition: { duration: 0.45, ease, delay: 0.35 + i * 0.12 } }),
+}
+
+function LinkedInIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="ci-icon">
+      <path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4v11H3v-11Zm6.5 0h3.8v1.5h.06c.53-1 1.83-1.8 3.77-1.8 4.03 0 4.87 2.5 4.87 5.75v5.55h-4v-4.9c0-1.17-.02-2.67-1.63-2.67-1.63 0-1.88 1.27-1.88 2.58v4.99h-4v-11Z" />
+    </svg>
+  )
+}
+
+function GitHubIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="ci-icon">
+      <path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
+    </svg>
+  )
+}
+
 function Contact() {
   const links = [
-    { label: 'LinkedIn', sub: 'aniketh-sriramoju', href: profile.linkedin },
-    { label: 'GitHub', sub: '@Keen2640', href: profile.github },
-    ...(profile.email ? [{ label: 'Email', sub: profile.email, href: `mailto:${profile.email}` }] : []),
+    { label: 'LinkedIn', sub: 'Send me a message', handle: 'in/aniketh-sriramoju', href: profile.linkedin, icon: <LinkedInIcon />, primary: true },
+    { label: 'GitHub', sub: 'Read the code', handle: '@Keen2640', href: profile.github, icon: <GitHubIcon />, primary: false },
+    ...(profile.email ? [{ label: 'Email', sub: 'Write to me', handle: profile.email, href: `mailto:${profile.email}`, icon: null, primary: false }] : []),
   ]
   return (
     <section id="contact" className="section contact">
       <div className="wrap">
         <SectionHead n="05" kicker="Contact" title={<>Working on cameras, models or data? <em>Let's talk.</em></>} />
-        <Reveal className="contact-lede">
-          <p>I'm looking for software and machine-learning internships. The fastest way to reach me is a message on LinkedIn.</p>
-        </Reveal>
-        <div className="contact-links">
-          {links.map((l, i) => (
-            <Reveal key={l.label} i={i}>
-              <a className="contact-link" href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
-                <span className="cl-label">{l.label}</span>
-                <span className="cl-sub">{l.sub}</span>
-                <span className="cl-arrow">
-                  <Arrow />
+        <motion.div
+          className="contact-card"
+          initial={{ opacity: 0, y: 40, scale: 0.98 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, margin: '-10% 0px' }}
+          transition={{ duration: 0.9, ease }}
+          onPointerMove={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`)
+            e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`)
+          }}
+        >
+          <div className="contact-glow" aria-hidden="true" />
+          <div className="contact-body">
+            <div className="contact-main">
+              <p className="contact-lede">
+                I'm looking for software and machine-learning internships for Summer 2027. If you're building something with
+                cameras, models or messy real-world data, I'd like to hear about it.
+              </p>
+              <div className="contact-links">
+                {links.map((l, i) => (
+                  <motion.a
+                    key={l.label}
+                    className={`contact-link ${l.primary ? 'is-primary' : ''}`}
+                    href={l.href}
+                    target={l.href.startsWith('http') ? '_blank' : undefined}
+                    rel="noreferrer"
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6, ease, delay: 0.2 + i * 0.1 }}
+                  >
+                    <span className="cl-icon">{l.icon}</span>
+                    <span className="cl-text">
+                      <span className="cl-label">{l.label}</span>
+                      <span className="cl-sub">
+                        {l.sub}
+                        <span className="cl-handle"> · {l.handle}</span>
+                      </span>
+                    </span>
+                    <span className="cl-arrow">
+                      <Arrow />
+                    </span>
+                  </motion.a>
+                ))}
+              </div>
+            </div>
+            <motion.aside className="contact-status" aria-label="Availability" initial="hidden" whileInView="show" viewport={{ once: true }}>
+              <div className="cs-bar">
+                <span className="cs-live">
+                  <span className="cs-ping" aria-hidden="true" />
+                  Available
                 </span>
-              </a>
-            </Reveal>
-          ))}
+                <span className="hud-dim">aniketh.status</span>
+              </div>
+              <dl className="cs-lines">
+                {STATUS.map(([k, v], i) => (
+                  <motion.div key={k} className="cs-line" variants={line} custom={i}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </motion.div>
+                ))}
+              </dl>
+              <span className="cs-caret" aria-hidden="true" />
+            </motion.aside>
+          </div>
+        </motion.div>
+        <div className="contact-foot">
+          <a className="to-top" href="#top">
+            Back to top
+            <span className="to-top-arrow" aria-hidden="true">
+              <Arrow />
+            </span>
+          </a>
         </div>
       </div>
     </section>
@@ -533,14 +630,26 @@ function Contact() {
 }
 
 export default function App() {
+  // The tour also opens from a link to /#tour (handy to send to someone)
+  const [tour, setTour] = useState(() => window.location.hash === '#tour')
+  useEffect(() => {
+    const onHash = () => window.location.hash === '#tour' && setTour(true)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const closeTour = () => {
+    setTour(false)
+    if (window.location.hash === '#tour') history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      <Tour open={tour} onClose={closeTour} />
       <a className="skip" href="#about">
         Skip to content
       </a>
       <Nav />
       <main>
-        <Hero />
+        <Hero onTour={() => setTour(true)} />
         <About />
         <Work />
         <Experience />
@@ -553,6 +662,6 @@ export default function App() {
           <span className="hud-dim">Built with React, Vite and a canvas full of tracked players.</span>
         </div>
       </footer>
-    </>
+    </MotionConfig>
   )
 }

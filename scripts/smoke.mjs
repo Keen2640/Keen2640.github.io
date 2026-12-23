@@ -217,6 +217,40 @@ try {
     if (!alert) fail('hand tracking failed without an announced (role="alert") message')
     await ctx.close()
   }
+  // The 30-second tour: opens from the hero, advances by key and by itself, passes axe inside
+  // the dialog, closes on Escape with focus back on the button, and opens from a /#tour link.
+  for (const width of [375, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 860 } })
+    page.on('pageerror', (e) => fail(`tour ${width}px: uncaught exception: ${e.message}`))
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    await page.getByRole('button', { name: 'The 30-second version' }).click()
+    const step = () => page.locator('.tour-step').textContent()
+    await page.waitForTimeout(400)
+    if (!(await step())?.startsWith('01')) fail(`tour ${width}px: did not open on slide 1`)
+    await page.addScriptTag({ content: AXE_SOURCE })
+    const tv = await page.evaluate(async () => {
+      const r = await window.axe.run(document.querySelector('.tour'), { resultTypes: ['violations'] })
+      return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)
+    })
+    if (tv.length) fail(`tour ${width}px: axe violations ${tv.join(', ')}`)
+    await page.waitForTimeout(5300)
+    if (!(await step())?.startsWith('02')) fail(`tour ${width}px: did not auto-advance (at ${await step()})`)
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(700)
+    if (!(await step())?.startsWith('03')) fail(`tour ${width}px: ArrowRight did not advance`)
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(700)
+    if (await page.locator('.tour').count()) fail(`tour ${width}px: Escape did not close it`)
+    const focused = await page.evaluate(() => document.activeElement?.textContent ?? '')
+    if (!focused.includes('30-second')) fail(`tour ${width}px: focus not returned to the button`)
+    await page.close()
+  }
+  {
+    const page = await browser.newPage()
+    await page.goto(base + '/#tour', { waitUntil: 'networkidle' })
+    if (!(await page.locator('.tour').count())) fail('tour: a link to /#tour does not open it')
+    await page.close()
+  }
 } finally {
   await browser.close()
   closeServer()
@@ -227,4 +261,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, NextRun eval explorer, ember-gs year chart, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, NextRun eval explorer, ember-gs year chart, 30-second tour, Tesla key, /callback/, /ember-gs/`)
