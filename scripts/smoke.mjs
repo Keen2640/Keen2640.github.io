@@ -199,6 +199,23 @@ try {
     await page.close()
   }
 
+  // Hero game by keyboard: Space enters aim mode, Space again shoots from the top of the key.
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    await page.focus('.stage-canvas')
+    await page.keyboard.press('Space')
+    const hint = await page.textContent('.stage-hint')
+    if (!/Space to shoot/.test(hint ?? '')) fail(`hero: Space didn't start keyboard aiming (hint: "${hint}")`)
+    await page.waitForTimeout(900)
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(2200)
+    const you = (await page.textContent('.hud-tr')) ?? ''
+    if (!/you\s*[01]\/1/i.test(you)) fail(`hero: a keyboard shot wasn't counted (HUD: "${you.replace(/\s+/g, ' ')}")`)
+    if (!(await page.locator('.hud-streak').count())) fail('hero: no streak readout after a shot')
+    await page.close()
+  }
+
   // Hand tracking with the model CDN unreachable: the page must say so, in an announced alert,
   // and the ball game must keep working with mouse/touch.
   {
@@ -261,4 +278,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, NextRun eval explorer, ember-gs year chart, 30-second tour, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, Tesla key, /callback/, /ember-gs/`)

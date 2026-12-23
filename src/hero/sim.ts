@@ -1,6 +1,8 @@
 // A small half-court simulation drawn like a computer-vision overlay: tracked players with ID boxes
 // and trails, a ball and rim detector, and a court mapped in perspective. Visitors can grab the ball
-// (mouse, touch, or their hand through the webcam) and flick it at the rim.
+// (mouse, touch, or their hand through the webcam) and flick it at the rim, or switch to aim mode
+// (tilt the phone, or the arrow keys) and shoot from the top of the key. Makes swish the net, misses
+// clank the rim, and the visitor's streak and best streak are tracked.
 //
 // Court units are feet: x 0..50 across, y 0 (half-court line, nearest the camera) to 47 (baseline).
 
@@ -8,6 +10,9 @@ export const HOOP = { x: 25, y: 41.75, h: 10 }
 const D = 45 // camera distance behind the half-court line
 const Y_NEAR = 12 // court line at the bottom edge of the view (the camera frames the half near the hoop)
 const ARC_R = 23.75
+const SPOT = { x: 25, y: 21, h: 5.5 } // where the visitor shoots from in aim mode (inside the arc: 2 points)
+const AIM_WINDOW = 0.16 // |aim offset| that still goes in
+const BEST_KEY = 'court-best-streak'
 
 type Vec3 = { x: number; y: number; h: number }
 type Player = {
@@ -28,14 +33,25 @@ type Flight = {
   t: number
   dur: number
   arc: number
-  kind: 'pass' | 'shot' | 'drop' | 'loose'
+  kind: 'pass' | 'shot' | 'drop' | 'loose' | 'return'
   made?: boolean
   pts?: number
   byUser?: boolean
 }
 type Popup = { text: string; x: number; y: number; t: number; good: boolean }
 
-export type SimStats = { shots: number; points: number; youMade: number; youShots: number }
+export type SimStats = { shots: number; points: number; youMade: number; youShots: number; streak: number; best: number }
+export type AimMode = 'tilt' | 'keys' | null
+type Fx = { kind: 'swish' | 'clank'; t: number }
+type Spark = { x: number; y: number; vx: number; vy: number; t: number }
+
+export function loadBest() {
+  try {
+    return Number(localStorage.getItem(BEST_KEY)) || 0
+  } catch {
+    return 0
+  }
+}
 
 export type Pointer = { x: number; y: number; down: boolean; source: 'mouse' | 'touch' | 'hand' }
 
@@ -62,7 +78,14 @@ export class CourtSim {
   private ballScreen = { x: 0, y: 0 }
   private lastUser = -10
   pointer: Pointer | null = null
-  stats: SimStats = { shots: 0, points: 0, youMade: 0, youShots: 0 }
+  stats: SimStats = { shots: 0, points: 0, youMade: 0, youShots: 0, streak: 0, best: loadBest() }
+  aimMode: AimMode = null
+  aim = 0 // -1..1, from the phone's tilt or the arrow keys
+  private aimReady = false
+  private fx: Fx[] = []
+  private sparks: Spark[] = []
+  private labelAlpha = new Map<number, number>()
+  private labelWant = new Map<number, number>()
   calm: boolean
   onStats?: (s: SimStats) => void
 
@@ -174,9 +197,25 @@ export class CourtSim {
         h: lerp(f.from.h, to.h, k) + Math.sin(Math.PI * k) * f.arc,
       }
       if (k >= 1) this.land(f)
+    } else if (this.aimMode) {
+      // the visitor holds the ball at the top of the key
+      this.ball = { ...SPOT, h: SPOT.h + (this.calm ? 0 : Math.sin(t * 3) * 0.25) }
+      this.aimReady = true
     } else {
       this.ball = this.handPos(this.players[this.holder], t)
       if (!this.calm && t > this.nextAction && t - this.lastUser > 3) this.act(offense)
+    }
+    for (const sp of this.sparks) {
+      sp.x += sp.vx * dt
+      sp.y += sp.vy * dt
+      sp.vy += 520 * dt // gravity, in px/s²
+    }
+    this.sparks = this.sparks.filter((sp) => t - sp.t < 0.9)
+    this.fx = this.fx.filter((f) => t - f.t < 0.7)
+    // ID labels fade in and out instead of popping, so de-cluttering never flickers
+    for (const [id, want] of this.labelWant) {
+      const a = this.labelAlpha.get(id) ?? want
+      this.labelAlpha.set(id, a + clamp(want - a, -dt * 5, dt * 5))
     }
 
     if (!this.grabbed) {
@@ -202,8 +241,9 @@ export class CourtSim {
     }
   }
 
-  private shoot(from: Vec3, made: boolean, pts: number, byUser: boolean) {
-    const miss = made ? 0 : (Math.random() < 0.5 ? -1 : 1) * rand(0.9, 1.6)
+  private shoot(from: Vec3, made: boolean, pts: number, byUser: boolean, missSide?: number) {
+    const side = missSide ? Math.sign(missSide) : Math.random() < 0.5 ? -1 : 1
+    const miss = made ? 0 : side * rand(0.9, 1.6)
     const dist = Math.hypot(from.x - HOOP.x, from.y - HOOP.y)
     this.flight = {
       from,
@@ -228,6 +268,9 @@ export class CourtSim {
       this.stats.shots += 1
       if (f.byUser) this.stats.youShots += 1
       const at = this.project(HOOP.x, HOOP.y, HOOP.h + 2)
+      if (f.byUser) this.scoreStreak(!!f.made, at)
+      this.fx.push({ kind: f.made ? 'swish' : 'clank', t })
+      if (f.made && !this.calm) this.burst()
       if (f.made) {
         this.stats.points += f.pts ?? 2
         if (f.byUser) this.stats.youMade += 1
@@ -240,6 +283,11 @@ export class CourtSim {
         this.flight = { from: { ...this.ball }, to: { x: lx, y: ly, h: 0 }, t: 0, dur: 0.7, arc: 3, kind: 'loose' }
       }
       this.onStats?.({ ...this.stats })
+    } else if (f.kind === 'return') {
+      this.flight = null
+    } else if (this.aimMode) {
+      // aim mode: the rebound comes straight back to the visitor
+      this.flight = { from: { ...this.ball }, to: { ...SPOT }, t: 0, dur: 0.55, arc: 2.5, kind: 'return' }
     } else {
       // drop or loose ball: the nearest offensive player goes and gets it
       const off = this.players.filter((p) => p.team === 0)
@@ -248,6 +296,63 @@ export class CourtSim {
       const i = this.players.indexOf(best)
       this.flight = { from: { ...this.ball }, to: i, t: 0, dur: 0.5, arc: 1.5, kind: 'pass' }
     }
+  }
+
+  private scoreStreak(made: boolean, at: { x: number; y: number }) {
+    const st = this.stats
+    if (!made) {
+      st.streak = 0
+      return
+    }
+    st.streak += 1
+    if (st.streak >= 2) this.popups.push({ text: `${st.streak} in a row`, x: at.x, y: at.y + 34, t: this.time, good: true })
+    if (st.streak > st.best) {
+      st.best = st.streak
+      if (st.best >= 2) this.popups.push({ text: 'new best', x: at.x, y: at.y + 64, t: this.time + 0.15, good: false })
+      try {
+        localStorage.setItem(BEST_KEY, String(st.best))
+      } catch {
+        /* private mode: the best streak just isn't remembered */
+      }
+    }
+  }
+
+  private burst() {
+    const rim = this.project(HOOP.x, HOOP.y, HOOP.h)
+    for (let i = 0; i < 14; i++) {
+      const a = -Math.PI / 2 + rand(-1.25, 1.25)
+      const v = rand(90, 230)
+      this.sparks.push({ x: rim.x, y: rim.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: this.time })
+    }
+  }
+
+  // ---- aim mode: tilt or arrow keys, then tap / Space -------------------------------------------
+  setAimMode(mode: AimMode) {
+    if (mode === this.aimMode) return
+    this.cancel()
+    this.aimMode = mode
+    this.aimReady = false
+    if (mode) {
+      this.aim = 0
+      this.flight = { from: { ...this.ball }, to: { ...SPOT }, t: 0, dur: 0.5, arc: 2, kind: 'return' }
+    } else {
+      this.flight = { from: { ...this.ball }, to: this.holder, t: 0, dur: 0.5, arc: 1.5, kind: 'pass' }
+    }
+  }
+
+  /** Where the reticle is: the visitor's aim plus a slow sway, so it takes timing as well as tilt. */
+  aimOffset() {
+    return this.aim + (this.calm ? 0 : Math.sin(this.time * 1.9) * 0.12)
+  }
+
+  /** Shoot from the top of the key along the current aim. Returns false if the ball isn't ready. */
+  aimShoot() {
+    if (!this.aimMode || !this.aimReady || this.flight) return false
+    const off = this.aimOffset()
+    this.aimReady = false
+    this.lastUser = this.time
+    this.shoot({ ...this.ball }, Math.abs(off) < AIM_WINDOW && Math.random() < 0.92, 2, true, off)
+    return true
   }
 
   // ---- pointer: grab the ball, flick it at the rim -----------------------------------------------
@@ -333,6 +438,7 @@ export class CourtSim {
     const { W, H } = this
     ctx.clearRect(0, 0, W, H)
     this.drawCourt(ctx, colors.line)
+    this.planLabels(ctx)
 
     type Item = { y: number; draw: () => void }
     const items: Item[] = []
@@ -347,7 +453,18 @@ export class CourtSim {
     }
     for (const i of items) i.draw()
 
+    if (this.aimMode && this.aimReady) this.drawAim(ctx, colors)
+    if (this.sparks.length) {
+      ctx.fillStyle = colors.accent
+      for (const sp of this.sparks) {
+        ctx.globalAlpha = 1 - (this.time - sp.t) / 0.9
+        ctx.fillRect(sp.x - 1.5, sp.y - 1.5, 3, 3)
+      }
+      ctx.globalAlpha = 1
+    }
+
     for (const p of this.popups) {
+      if (this.time < p.t) continue
       const k = (this.time - p.t) / 1.4
       ctx.globalAlpha = 1 - k * k
       ctx.fillStyle = p.good ? colors.accent : colors.text
@@ -371,6 +488,80 @@ export class CourtSim {
         ctx.fill()
       }
     }
+  }
+
+  // Real tracking overlays drop labels that would collide; here the nearest players keep theirs and
+  // a label that would overlap one already placed (or the ball's) fades out until there's room.
+  private labelFont() {
+    return Math.round(clamp(this.W * 0.016, 9, 12))
+  }
+  private labelWidths = new Map<string, number>() // text widths don't change between frames: measure once
+  private labelWidthFor = ''
+  private planLabels(ctx: CanvasRenderingContext2D) {
+    const fs = this.labelFont()
+    const font = `500 ${fs}px "JetBrains Mono Variable", ui-monospace, monospace`
+    if (font !== this.labelWidthFor) {
+      this.labelWidths.clear()
+      this.labelWidthFor = font
+    }
+    const placed: { x: number; y: number; w: number; h: number }[] = []
+    const ball = this.ballScreen
+    const br = Math.max(3.5, 0.62 * this.project(this.ball.x, this.ball.y).s) * 1.3
+    placed.push({ x: ball.x - br, y: ball.y - br - fs - 6, w: br * 2 + 30, h: fs + 6 })
+    const byNear = [...this.players].sort((a, b) => a.y - b.y) // smaller y = nearer the camera
+    for (const p of byNear) {
+      const r = this.labelRect(ctx, p, fs)
+      const free = placed.every((q) => r.x + r.w + 2 < q.x || q.x + q.w + 2 < r.x || r.y + r.h + 2 < q.y || q.y + q.h + 2 < r.y)
+      this.labelWant.set(p.id, free ? 1 : 0)
+      if (free) placed.push(r)
+    }
+  }
+  private labelText(p: Player) {
+    const tag = String(p.id).padStart(2, '0')
+    return this.W < 520 ? tag : `ID ${tag}`
+  }
+  private labelRect(ctx: CanvasRenderingContext2D, p: Player, fs: number) {
+    const text = this.labelText(p)
+    let tw = this.labelWidths.get(text)
+    if (tw === undefined) {
+      ctx.font = this.labelWidthFor
+      tw = ctx.measureText(text).width
+      this.labelWidths.set(text, tw)
+    }
+    const foot = this.project(p.x, p.y)
+    const head = this.project(p.x, p.y, 6.5)
+    const h = foot.y - head.y
+    const x = foot.x - (h * 0.4) / 2
+    const y = head.y - h * 0.04
+    return { x, y: y - fs - 6, w: tw + 8, h: fs + 5 }
+  }
+
+  private drawAim(ctx: CanvasRenderingContext2D, colors: { accent: string; text: string }) {
+    const rim = this.project(HOOP.x, HOOP.y, HOOP.h)
+    const rx = 0.75 * rim.s
+    const off = this.aimOffset()
+    const on = Math.abs(off) < AIM_WINDOW
+    const tx = rim.x + off * rx * 7
+    const ty = rim.y
+    const b = this.ballScreen
+    ctx.save()
+    ctx.strokeStyle = on ? colors.accent : colors.text
+    ctx.globalAlpha = on ? 0.95 : 0.55
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([3, 6])
+    ctx.beginPath()
+    ctx.moveTo(b.x, b.y)
+    ctx.quadraticCurveTo((b.x + tx) / 2, Math.min(b.y, ty) - rx * 5, tx, ty)
+    ctx.stroke()
+    ctx.setLineDash([])
+    const rr = Math.max(rx * 0.9, 7) // stays visible on a phone, where the rim is only a few pixels wide
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(tx, ty, rr, 0, Math.PI * 2)
+    ctx.moveTo(tx - rr * 1.7, ty); ctx.lineTo(tx - rr * 0.6, ty)
+    ctx.moveTo(tx + rr * 0.6, ty); ctx.lineTo(tx + rr * 1.7, ty)
+    ctx.stroke()
+    ctx.restore()
   }
 
   private path(ctx: CanvasRenderingContext2D, pts: [number, number][]) {
@@ -428,7 +619,7 @@ export class CourtSim {
     }
   }
 
-  private brackets(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string, label?: string) {
+  private brackets(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string, label?: string, labelAlpha = 1) {
     const c = Math.max(4, Math.min(w, h) * 0.28)
     ctx.strokeStyle = color
     ctx.lineWidth = 1.5
@@ -438,8 +629,9 @@ export class CourtSim {
     ctx.moveTo(x + w, y + h - c); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - c, y + h)
     ctx.moveTo(x + c, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - c)
     ctx.stroke()
-    if (label) {
-      const fs = Math.round(clamp(this.W * 0.016, 9, 12))
+    if (label && labelAlpha > 0.01) {
+      ctx.globalAlpha = labelAlpha
+      const fs = this.labelFont()
       ctx.font = `500 ${fs}px "JetBrains Mono Variable", ui-monospace, monospace`
       const tw = ctx.measureText(label).width
       ctx.fillStyle = color
@@ -447,6 +639,7 @@ export class CourtSim {
       ctx.fillStyle = '#0a0b0d'
       ctx.textAlign = 'left'
       ctx.fillText(label, x + 4, y - 5)
+      ctx.globalAlpha = 1
     }
   }
 
@@ -477,8 +670,7 @@ export class CourtSim {
     ctx.fill()
     ctx.beginPath(); ctx.arc(foot.x, head.y + h * 0.1, h * 0.085, 0, Math.PI * 2); ctx.fill()
     ctx.globalAlpha = 1
-    const tag = String(p.id).padStart(2, '0')
-    this.brackets(ctx, foot.x - w / 2, head.y - h * 0.04, w, h * 1.06, color, this.W < 520 ? tag : `ID ${tag}`)
+    this.brackets(ctx, foot.x - w / 2, head.y - h * 0.04, w, h * 1.06, color, this.labelText(p), this.labelAlpha.get(p.id) ?? 1)
     ctx.fillStyle = color
     ctx.beginPath(); ctx.arc(foot.x, foot.y, 2.2, 0, Math.PI * 2); ctx.fill()
   }
@@ -496,17 +688,34 @@ export class CourtSim {
     ctx.globalAlpha = 1
     const rim = this.project(HOOP.x, HOOP.y, HOOP.h)
     const rx = 0.75 * rim.s
+    const swish = this.fx.find((f) => f.kind === 'swish')
+    const clank = this.fx.find((f) => f.kind === 'clank')
+    const ks = swish ? (this.time - swish.t) / 0.6 : 1 // 0..1 while the net is moving
+    const kc = clank ? (this.time - clank.t) / 0.4 : 1
+    const pulse = ks < 1 ? Math.sin(Math.PI * ks) : 0
+    // a miss shakes the rim (reduced motion: no shake, the flash below is enough)
+    const shake = kc < 1 && !this.calm ? Math.sin(kc * 38) * (1 - kc) * rx * 0.16 : 0
+    const cx = rim.x + shake
     ctx.strokeStyle = colors.accent
-    ctx.lineWidth = 2
-    ctx.beginPath(); ctx.ellipse(rim.x, rim.y, rx, rx * 0.32, 0, 0, Math.PI * 2); ctx.stroke()
-    // net
-    ctx.globalAlpha = 0.5
+    ctx.lineWidth = ks < 0.5 || kc < 0.5 ? 3 : 2
+    ctx.beginPath(); ctx.ellipse(cx, rim.y, rx, rx * 0.32, 0, 0, Math.PI * 2); ctx.stroke()
+    if (ks < 1 && !this.calm) {
+      // shock ring off the rim on a make
+      ctx.globalAlpha = (1 - ks) * 0.7
+      ctx.lineWidth = 1.5
+      ctx.beginPath(); ctx.ellipse(cx, rim.y, rx * (1 + ks * 2.4), rx * 0.32 * (1 + ks * 2.4), 0, 0, Math.PI * 2); ctx.stroke()
+    }
+    // net: on a make it stretches down and pinches as the ball goes through
+    const len = rx * 1.1 * (1 + (this.calm ? 0 : 0.55 * pulse))
+    const pinch = 0.55 - (this.calm ? 0 : 0.22 * pulse)
+    ctx.globalAlpha = 0.5 + 0.4 * pulse
     ctx.lineWidth = 1
     for (let i = -2; i <= 2; i++) {
-      ctx.beginPath(); ctx.moveTo(rim.x + (i / 2) * rx, rim.y); ctx.lineTo(rim.x + (i / 2) * rx * 0.55, rim.y + rx * 1.1); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(cx + (i / 2) * rx, rim.y); ctx.lineTo(cx + (i / 2) * rx * pinch, rim.y + len); ctx.stroke()
     }
+    ctx.beginPath(); ctx.ellipse(cx, rim.y + len * 0.55, rx * (1 + pinch) * 0.5, rx * 0.12, 0, 0, Math.PI * 2); ctx.stroke()
     ctx.globalAlpha = 1
-    this.brackets(ctx, rim.x - rx * 1.5, rim.y - rx * 0.9, rx * 3, rx * 2.4, colors.accent, 'rim')
+    this.brackets(ctx, rim.x - rx * 1.5, rim.y - rx * 0.9, rx * 3, rx * 2.4, colors.accent, 'rim', this.aimMode ? 0 : 1)
   }
 
   private drawBall(ctx: CanvasRenderingContext2D, colors: { accent: string }) {
