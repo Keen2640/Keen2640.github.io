@@ -7,6 +7,7 @@ import { CountUp } from './demos/CountUp'
 import { EpicsViz, JobFitViz } from './demos/ProjectViz'
 import { coursework, experience, nextrun, profile, projects, skills, type Project } from './data'
 import { LoopClip } from './demos/LoopClip'
+import { SplatDemo } from './demos/SplatDemo'
 import { Tour } from './demos/Tour'
 
 const SECTIONS = [
@@ -422,12 +423,15 @@ function DemoPanel({ p, title, children, flip }: { p: Project; title: string; ch
 
 function Work() {
   const byId = (id: string) => projects.find((p) => p.id === id)!
-  const rest = projects.filter((p) => p.id !== 'ember-gs' && p.id !== 'aios')
+  const rest = projects.filter((p) => !['splatcore', 'ember-gs', 'aios'].includes(p.id))
   return (
     <section id="work" className="section">
       <div className="wrap">
         <SectionHead n="02" kicker="Selected work" title={<>Things I built. <em>Some of them you can play with.</em></>} />
         <Featured />
+        <DemoPanel p={byId('splatcore')} title="Watch 8,000 random Gaussians turn into a 3D scene" flip>
+          <SplatDemo />
+        </DemoPanel>
         <DemoPanel p={byId('ember-gs')} title="What happens when a million EVs charge at once">
           <GridDemo />
         </DemoPanel>

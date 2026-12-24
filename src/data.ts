@@ -1,5 +1,6 @@
 // Everything on the site comes from Aniketh's resume and, for NextRun, from the recorded
 // test-set evaluations in the NextRun repo (backend/eval, read by backend/src/nextrun_cv/model_metrics.py).
+// splatcore numbers come from that repo's README, web/data/manifest.json and `make bench` output.
 // Keep every claim here traceable to one of those sources.
 
 export const profile = {
@@ -58,6 +59,28 @@ export const nextrun: Project = {
 }
 
 export const projects: Project[] = [
+  {
+    id: 'splatcore',
+    name: 'splatcore',
+    kicker: '3D reconstruction from scratch · C++20',
+    period: 'Dec 2026 – now',
+    summary:
+      'A differentiable 3D Gaussian Splatting renderer and trainer written from scratch in C++20, with no autograd or GPU libraries. It turns 48 images into a 3D scene, starting from random noise, then predicts the image and the depth from camera angles it never trained on.',
+    points: [
+      'Derived the whole backward pass by hand: compositing, the 2D conic, the projection Jacobian, the 3D covariance and the quaternion. Every gradient matches central finite differences to about 3e-8 relative error.',
+      'Tile-based rasterizer (16 by 16 tiles, depth-sorted, early stop) on my own thread pool: a full training step takes 14 ms on 8 CPU threads, and the 100k-Gaussian benchmark runs 3.9x faster on 8 threads than on 1.',
+      'On 8 held-out cameras: 30.3 dB PSNR and 0.99% depth error, with depth learned from color images alone. The ground truth is a procedural scene for now; a structure-from-motion front end for real photos and a Metal GPU port are next.',
+    ],
+    metrics: [
+      { value: '30.3 dB', label: 'on views it never saw' },
+      { value: '98.2%', label: 'of pixels within 5% depth' },
+    ],
+    stack: ['C++20', 'WebGL2', 'GitHub Actions'],
+    links: [
+      { label: 'Live demo', href: 'https://keen2640.github.io/splatcore/' },
+      { label: 'Code', href: 'https://github.com/Keen2640/splatcore' },
+    ],
+  },
   {
     id: 'llm-engine',
     name: 'llm-engine',
