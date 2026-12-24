@@ -40,7 +40,7 @@ export const nextrun: Project = {
   summary:
     'Point a phone at a pickup game and get the box score. NextRun runs three YOLO26 models (players, ball + rim, court) and turns what they see into shots, makes, 3s, assists and rebounds per player.',
   points: [
-    'Trained and evaluated the ball + rim detector and the 24-keypoint court model, and wired all three models into a FastAPI inference backend that serves a React Native app with player profiles, leaderboards and challenges.',
+    'Connected the team\'s three models (players, ball + rim, court) to a React Native app through a FastAPI inference backend, with player profiles, leaderboards and challenges.',
     'Stopped players from being split into duplicate tracks: a person re-identification model (OSNet) now checks short gaps before two tracks are joined, so each player shows up once in the stats.',
     'Added live on-phone detection, with ball tracking through shots and live basket counting.',
   ],
@@ -195,8 +195,8 @@ export const experience: Role[] = [
     where: 'Richardson, TX',
     period: 'Aug 2026 – Present',
     points: [
-      'Train and evaluate the detection models behind NextRun in PyTorch and OpenCV.',
-      'Serve all three models through a FastAPI backend to a React Native app with player profiles, leaderboards and challenges.',
+      'Mentor the student team building NextRun\'s computer vision pipeline in PyTorch and OpenCV.',
+      'Connected the team\'s three models to a React Native app through a FastAPI backend, with player profiles, leaderboards and challenges.',
       'Added OSNet re-identification to stop duplicate player tracks, and live on-phone detection with ball tracking and basket counting.',
     ],
   },
