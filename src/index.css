@@ -583,6 +583,122 @@ a:hover .arrow {
   color: var(--lime);
   background: rgba(8, 9, 11, 0.85);
 }
+/* first-time hand tutorial: three steps that tick off as you do them */
+.tut {
+  position: absolute;
+  left: 12px;
+  top: 40px;
+  max-width: min(300px, 62%);
+  padding: 10px 12px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: rgba(8, 12, 26, 0.86);
+  backdrop-filter: blur(6px);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--dim);
+}
+.tut ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+.tut li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 8px;
+  align-items: start;
+  transition: color 0.3s, opacity 0.3s;
+}
+.tut li.is-now {
+  color: var(--text);
+}
+.tut li.is-done {
+  opacity: 0.55;
+}
+.tut-n {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 11px var(--mono);
+  border: 1px solid var(--line-2);
+  color: var(--dim);
+}
+.tut li.is-now .tut-n {
+  border-color: var(--accent);
+  color: var(--text);
+  background: rgba(91, 140, 255, 0.18);
+}
+.tut li.is-done .tut-n {
+  border-color: transparent;
+  background: rgba(52, 211, 153, 0.2);
+  color: var(--lime);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tut {
+    animation: tut-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tut li.is-now .tut-n {
+    animation: tut-pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes tut-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes tut-pulse {
+  50% {
+    box-shadow: 0 0 0 5px rgba(91, 140, 255, 0.18);
+  }
+}
+.tut-done {
+  margin: 0;
+  color: var(--text);
+}
+.tut-skip {
+  margin-top: 8px;
+  font: 500 12px var(--body);
+  color: var(--dim);
+  background: none;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 4px 12px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.tut-skip:hover {
+  color: var(--text);
+}
+.tut-skip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .tut {
+    top: 58px; /* below the score and streak lines */
+    left: 8px;
+    max-width: 66%;
+    font-size: 11.5px;
+    padding: 7px 9px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* phones: only the step you're on (its number says where you are), so the court stays visible */
+  .tut li:not(.is-now) {
+    display: none;
+  }
+  .tut-skip {
+    margin-top: 0;
+    flex: none;
+  }
+}
 .stage-bar {
   display: flex;
   align-items: center;

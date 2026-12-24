@@ -1,6 +1,7 @@
 // Webcam hand tracking for the hero court, all on the visitor's device: MediaPipe's hand landmarker
 // runs in the browser, and no video frame ever leaves the page.
 import type { HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision'
+import { isOpenPalm, PINCH_CLOSE, PINCH_OPEN, pinchAmount, pinchGap } from './gestures'
 
 const VERSION = '1.3.0' // keep in step with @mediapipe/tasks-vision in package.json
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`
@@ -13,6 +14,10 @@ export type HandFrame = {
   x: number
   y: number
   pinch: boolean
+  /** 0 = thumb and index apart .. 1 = touching, for the pinch indicator. */
+  pinchAmount: number
+  /** All fingers straight and spread (the reset gesture; held-time is checked by the caller). */
+  openPalm: boolean
   landmarks: NormalizedLandmark[] | null
 }
 
@@ -76,14 +81,12 @@ export class HandTracker {
     const lm = res.landmarks?.[0]
     if (!lm) {
       this.pinching = false
-      this.onFrame({ present: false, x: this.sx, y: this.sy, pinch: false, landmarks: null })
+      this.onFrame({ present: false, x: this.sx, y: this.sy, pinch: false, pinchAmount: 0, openPalm: false, landmarks: null })
       return
     }
-    const d = (a: NormalizedLandmark, b: NormalizedLandmark) => Math.hypot(a.x - b.x, a.y - b.y)
-    const size = d(lm[0], lm[9]) || 1e-3 // wrist to middle knuckle: scale for any distance from the camera
-    const gap = d(lm[4], lm[8]) / size
+    const gap = pinchGap(lm) // in hand sizes, so it works at any distance from the camera
     // Hysteresis so a pinch held near the threshold doesn't flicker.
-    if (this.pinching ? gap > 0.55 : gap < 0.32) this.pinching = !this.pinching
+    if (this.pinching ? gap > PINCH_OPEN : gap < PINCH_CLOSE) this.pinching = !this.pinching
     // Mirror x (selfie view) and use the central part of the frame so arms don't have to stretch.
     const rx = 1 - (lm[4].x + lm[8].x) / 2
     const ry = (lm[4].y + lm[8].y) / 2
@@ -91,7 +94,15 @@ export class HandTracker {
     const ny = Math.min(1, Math.max(0, (ry - 0.12) / 0.66))
     this.sx += (nx - this.sx) * 0.55
     this.sy += (ny - this.sy) * 0.55
-    this.onFrame({ present: true, x: this.sx, y: this.sy, pinch: this.pinching, landmarks: lm })
+    this.onFrame({
+      present: true,
+      x: this.sx,
+      y: this.sy,
+      pinch: this.pinching,
+      pinchAmount: this.pinching ? 1 : pinchAmount(lm),
+      openPalm: !this.pinching && isOpenPalm(lm),
+      landmarks: lm,
+    })
   }
 
   stop() {
