@@ -203,7 +203,7 @@ function About() {
               half the job, and the other half is the backend, the app, and the evaluation that tells you whether it actually works.
             </p>
             <p>
-              Right now I mentor the computer vision side of <strong>NextRun</strong> at the AIS club, training the models that turn basketball
+              Right now I mentor the computer vision side of <strong>NextRun</strong> at the AIS club, working on the pipeline that turns basketball
               video into stats, and I lead software development at <strong>EPICS</strong>, where our platform replaced a team's worth of
               spreadsheets.
             </p>
