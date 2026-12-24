@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test  # gesture logic on synthetic hands
       - id: build
         run: npm run build
       - name: Install Chromium for the smoke test
