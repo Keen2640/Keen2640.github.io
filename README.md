@@ -70,6 +70,10 @@ recorded test-set evaluations in the NextRun repo (`backend/eval`, read by `back
 | 0.3 ft median court-mapping error, 99% usable | 159 real test frames |
 | Track IDs 2,045 → 434 for 150 players | SportsMOT basketball val, first tracker vs. current |
 
+The llm-engine card's numbers come from that repo's committed results: `results/qwen2.5-0.5b-reference-check.json`
+(layer-by-layer check), `results/matmul-avx2.json` (3.4x decoding, 16x prefill) and `results/matmul-neon.json`
+(6-10x on GitHub's ARM runner). AIOS's "y/N" is its README's human-in-the-loop approval for risky actions.
+
 The email address is hidden until `profile.email` in `src/data.ts` is set.
 
 ## Deploy

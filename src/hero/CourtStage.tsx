@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { CourtSim, loadBest, type AimMode, type SimStats } from './sim'
 import { HAND_CONNECTIONS, HandTracker, type HandFrame } from './handTracker'
+import { PalmHold } from './gestures'
+
+// First-time hand tutorial: three steps that tick off as you do them. Once finished or dismissed it
+// doesn't come back (remembered in localStorage).
+const TUTORIAL_KEY = 'court-hand-tutorial-done'
+const TUTORIAL_STEPS = ['Hold one hand up to the camera', 'Pinch thumb and index finger to grab the ball', 'Flick up at the rim and let go']
+function tutorialDone() {
+  try {
+    return localStorage.getItem(TUTORIAL_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 type HandState = 'off' | 'starting' | 'on' | 'error'
 
@@ -31,6 +44,36 @@ export function CourtStage() {
   const [handSeen, setHandSeen] = useState(false)
   const [error, setError] = useState('')
   const [grabbing, setGrabbing] = useState(false)
+  // tutorial: null = hidden; 0..2 = the step you're on; 3 = finished (shows the reset tip briefly)
+  const [tut, setTut] = useState<number | null>(null)
+  const tutRef = useRef<number | null>(null)
+  const advanceTut = (step: number) => {
+    if (tutRef.current === null || step <= tutRef.current) return
+    tutRef.current = step
+    setTut(step)
+    if (step === 3) {
+      try {
+        localStorage.setItem(TUTORIAL_KEY, '1')
+      } catch {
+        /* private mode */
+      }
+      window.setTimeout(() => {
+        if (tutRef.current === 3) closeTut()
+      }, 3500)
+    }
+  }
+  const closeTut = () => {
+    tutRef.current = null
+    setTut(null)
+  }
+  const dismissTut = () => {
+    try {
+      localStorage.setItem(TUTORIAL_KEY, '1')
+    } catch {
+      /* private mode */
+    }
+    closeTut()
+  }
 
   // simulation + render loop
   useEffect(() => {
@@ -243,6 +286,7 @@ export function CourtStage() {
       simRef.current?.cancel()
       setHand('off')
       setHandSeen(false)
+      closeTut()
       return
     }
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -252,16 +296,29 @@ export function CourtStage() {
     }
     setHand('starting')
     setError('')
+    if (!tutorialDone()) {
+      tutRef.current = 0
+      setTut(0)
+    }
+    const palm = new PalmHold(700)
+    const shotsAtStart = simRef.current?.stats.youShots ?? 0
     const t = new HandTracker((f) => {
       const sim = simRef.current
       if (!sim || tracker.current !== t) return
       drawCam(f, t.video)
       setHandSeen((s) => (s === f.present ? s : f.present))
       if (!f.present) {
-        if (sim.pointer) sim.pointer = { ...sim.pointer, down: false }
+        palm.update(false, performance.now())
+        if (sim.pointer) sim.pointer = { ...sim.pointer, down: false, palm: 0 }
         return
       }
-      sim.pointer = { x: f.x * sim.W, y: f.y * sim.H, down: f.pinch, source: 'hand' }
+      // an open palm held for 0.7 s puts the ball back in play (not while holding it)
+      const hold = palm.update(f.openPalm && !sim.isGrabbed(), performance.now())
+      if (hold.fire) sim.resetBall()
+      sim.pointer = { x: f.x * sim.W, y: f.y * sim.H, down: f.pinch, source: 'hand', pinch: f.pinchAmount, palm: hold.progress }
+      advanceTut(1)
+      if (sim.isGrabbed()) advanceTut(2)
+      if (sim.stats.youShots > shotsAtStart) advanceTut(3)
     })
     tracker.current = t
     try {
@@ -270,6 +327,7 @@ export function CourtStage() {
     } catch (e) {
       t.stop()
       tracker.current = null
+      closeTut()
       setHand('error')
       const name = (e as Error)?.name
       setError(
@@ -315,6 +373,30 @@ export function CourtStage() {
             {stats.best > 0 && <span className="hud-dim">· best {stats.best}</span>}
           </div>
         )}
+        {tut !== null && (
+          <div className="tut" role="region" aria-label="How to play with your hand" aria-live="polite">
+            {tut < 3 ? (
+              <ol>
+                {TUTORIAL_STEPS.map((label, i) => (
+                  <li key={label} className={i < tut ? 'is-done' : i === tut ? 'is-now' : ''}>
+                    <span className="tut-n" aria-hidden>
+                      {i < tut ? '✓' : i + 1}
+                    </span>
+                    {label}
+                    {i < tut && <span className="sr-only"> (done)</span>}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="tut-done">Nice shot. Hold your hand open to reset the ball.</p>
+            )}
+            {tut < 3 && (
+              <button className="tut-skip" onClick={dismissTut}>
+                Skip
+              </button>
+            )}
+          </div>
+        )}
         <span className="corner c1" />
         <span className="corner c2" />
         <span className="corner c3" />
@@ -323,7 +405,7 @@ export function CourtStage() {
           <div className="cam">
             <canvas ref={camCanvas} width={192} height={144} />
             <div className="cam-label">
-              {hand === 'starting' ? 'loading hand model…' : handSeen ? 'pinch to grab · let go to shoot' : 'show your hand'}
+              {hand === 'starting' ? 'loading hand model…' : handSeen ? 'pinch: grab · palm: reset' : 'show your hand'}
             </div>
           </div>
         )}

@@ -53,7 +53,14 @@ export function loadBest() {
   }
 }
 
-export type Pointer = { x: number; y: number; down: boolean; source: 'mouse' | 'touch' | 'hand' }
+export type Pointer = {
+  x: number
+  y: number
+  down: boolean
+  source: 'mouse' | 'touch' | 'hand'
+  pinch?: number // hand only: 0 apart .. 1 touching
+  palm?: number // hand only: open-palm hold progress, 0..1
+}
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -378,6 +385,16 @@ export class CourtSim {
     return Math.hypot(x - this.ballScreen.x, y - this.ballScreen.y) < Math.max(56, this.W * 0.1)
   }
 
+  /** Put the ball back in play: to the visitor in aim mode, otherwise to the player who had it. */
+  resetBall() {
+    this.cancel()
+    const at = this.project(this.ball.x, this.ball.y, this.ball.h + 2)
+    this.popups.push({ text: 'reset', x: at.x, y: at.y, t: this.time, good: false })
+    this.flight = this.aimMode
+      ? { from: { ...this.ball }, to: { ...SPOT }, t: 0, dur: 0.5, arc: 2, kind: 'return' }
+      : { from: { ...this.ball }, to: this.holder, t: 0, dur: 0.5, arc: 1.5, kind: 'pass' }
+  }
+
   /** Let go without throwing (e.g. the browser took over the touch for scrolling). */
   cancel() {
     if (this.grabbed) {
@@ -474,20 +491,44 @@ export class CourtSim {
       ctx.globalAlpha = 1
     }
 
-    if (this.pointer?.source === 'hand') {
-      const { x, y, down } = this.pointer
-      ctx.strokeStyle = colors.accent
-      ctx.lineWidth = 2
+    if (this.pointer?.source === 'hand') this.drawHandCursor(ctx, colors)
+  }
+
+  // The hand cursor doubles as the pinch indicator: the ring closes in as thumb and index come
+  // together and fills when they touch. Holding an open palm draws a progress arc until it resets.
+  private drawHandCursor(ctx: CanvasRenderingContext2D, colors: { accent: string; teamB: string }) {
+    const { x, y, down, pinch = down ? 1 : 0, palm = 0 } = this.pointer!
+    const r = 18 - 10 * pinch
+    ctx.save()
+    ctx.strokeStyle = colors.accent
+    ctx.lineWidth = 2
+    ctx.globalAlpha = 0.45 + 0.55 * pinch
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.stroke()
+    // the target the ring closes onto
+    ctx.globalAlpha = 0.35
+    ctx.setLineDash([2, 3])
+    ctx.beginPath()
+    ctx.arc(x, y, 8, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.setLineDash([])
+    if (down) {
+      ctx.globalAlpha = 1
+      ctx.fillStyle = colors.accent
       ctx.beginPath()
-      ctx.arc(x, y, down ? 10 : 16, 0, Math.PI * 2)
-      ctx.stroke()
-      if (down) {
-        ctx.fillStyle = colors.accent
-        ctx.beginPath()
-        ctx.arc(x, y, 4, 0, Math.PI * 2)
-        ctx.fill()
-      }
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2)
+      ctx.fill()
     }
+    if (palm > 0) {
+      ctx.globalAlpha = 1
+      ctx.strokeStyle = colors.teamB
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + palm * Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.restore()
   }
 
   // Real tracking overlays drop labels that would collide; here the nearest players keep theirs and

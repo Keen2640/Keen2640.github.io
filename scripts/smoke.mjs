@@ -28,6 +28,47 @@ const PAGES = ['/', '/projects/ember-gs/', '/projects/nextrun/']
 const failures = []
 const fail = (msg) => failures.push(msg)
 
+// A stand-in for the MediaPipe bundle: the same two exports, but its "hand landmarker" returns a
+// scripted hand instead of looking at the (fake) camera. Script, by time since the first frame:
+//   0-1.2 s   open palm held up (hand seen; held 0.7 s it resets the ball)
+//   1.2-2.4 s pinch low in the frame (a pinch calls the ball over: grabbed)
+//   2.4-2.9 s flick straight up, letting go at 2.7 s while still moving (a shot)
+//   after     open hand off to the side
+const FAKE_MEDIAPIPE = `
+function hand(curl, thumb) {
+  const lm = new Array(21), P = (x, y) => ({ x, y, z: 0 })
+  lm[0] = P(0, 0)
+  const bases = [[-0.09, -0.2], [-0.03, -0.22], [0.03, -0.21], [0.085, -0.19]], spread = [-0.18, -0.06, 0.06, 0.18]
+  bases.forEach(([bx, by], f) => {
+    const k = 5 + f * 4; lm[k] = P(bx, by); let x = bx, y = by, a = spread[f]
+    for (let j = 0; j < 3; j++) { a += curl[f] * 1.25; x += Math.sin(a) * [0.075, 0.055, 0.045][j]; y -= Math.cos(a) * [0.075, 0.055, 0.045][j]; lm[k + j + 1] = P(x, y) }
+  })
+  lm[1] = P(-0.06, -0.05); lm[2] = P(-0.11, -0.09)
+  if (thumb === 'pinch') { const t = lm[8]; lm[3] = P((lm[2].x + t.x) / 2, (lm[2].y + t.y) / 2); lm[4] = P(t.x + 0.004, t.y + 0.004) }
+  else { lm[3] = P(-0.16, -0.12); lm[4] = P(-0.21, -0.14) }
+  return lm
+}
+// move the hand so the pinch point lands on screen fraction (fx, fy) of the court
+function place(lm, fx, fy) {
+  const cx = 1 - (0.15 + fx * 0.7), cy = 0.12 + fy * 0.66
+  const px = (lm[4].x + lm[8].x) / 2, py = (lm[4].y + lm[8].y) / 2
+  return lm.map((p) => ({ x: p.x + cx - px, y: p.y + cy - py, z: 0 }))
+}
+let t0 = null
+function frame(ms) {
+  if (t0 === null) t0 = ms
+  const t = (ms - t0) / 1000
+  if (t < 1.2) return place(hand([0, 0, 0, 0], 'out'), 0.5, 0.55)
+  if (t < 2.4) return place(hand([0.35, 0, 0, 0], 'pinch'), 0.5, 0.9)
+  if (t < 2.9) { const k = (t - 2.4) / 0.5; return place(hand([0.35, 0, 0, 0], t < 2.7 ? 'pinch' : 'out'), 0.5, 0.9 - k * 0.8) }
+  return place(hand([0.6, 0.6, 0.6, 0.6], 'out'), 0.8, 0.5)
+}
+export const FilesetResolver = { forVisionTasks: async () => ({}) }
+export const HandLandmarker = {
+  createFromOptions: async () => ({ detectForVideo: (_v, ms) => ({ landmarks: [frame(ms)] }), close() {} }),
+}
+`
+
 // Fake camera so the hand-tracking path can run headless
 const browser = await chromium.launch({
   ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
@@ -216,6 +257,32 @@ try {
     await page.close()
   }
 
+  // Hand control end to end with a scripted hand (FAKE_MEDIAPIPE above): the first-time tutorial
+  // shows and ticks off each step, a pinch grabs, a flick shoots, and the shot is counted.
+  {
+    const ctx = await browser.newContext({ permissions: ['camera'] })
+    const page = await ctx.newPage()
+    page.on('pageerror', (e) => fail(`scripted hand: uncaught exception: ${e.message}`))
+    await page.route(/vision_bundle-[^/]*\.js$/, (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_MEDIAPIPE }))
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    await page.click('button.hand-btn:has-text("Play with your hand")')
+    const tut = page.locator('.tut')
+    if (!(await tut.isVisible().catch(() => false))) await tut.waitFor({ timeout: 3000 }).catch(() => fail('scripted hand: no tutorial on first use'))
+    const doneSteps = () => page.locator('.tut li.is-done').count()
+    await page.waitForFunction(() => document.querySelectorAll('.tut li.is-done').length >= 1, null, { timeout: 4000 })
+      .catch(async () => fail(`scripted hand: tutorial didn't tick "hand seen" (done: ${await doneSteps()})`))
+    await page.waitForFunction(() => /Nice shot/.test(document.querySelector('.tut')?.textContent ?? ''), null, { timeout: 8000 })
+      .catch(async () => fail(`scripted hand: the pinch-and-flick didn't finish the tutorial (steps done: ${await doneSteps()})`))
+    const hud = (await page.textContent('.hud-tr')) ?? ''
+    if (!/you\s*[01]\/1/i.test(hud)) fail(`scripted hand: the flick wasn't counted as a shot (HUD: "${hud.replace(/\s+/g, ' ')}")`)
+    // second time: the tutorial is remembered as done
+    await page.click('button.hand-btn:has-text("Stop camera")')
+    await page.click('button.hand-btn:has-text("Play with your hand")')
+    await page.waitForTimeout(600)
+    if (await tut.count()) fail('scripted hand: the tutorial came back after it was finished')
+    await ctx.close()
+  }
+
   // Hand tracking with the model CDN unreachable: the page must say so, in an announced alert,
   // and the ball game must keep working with mouse/touch.
   {
@@ -278,4 +345,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, scripted hand (tutorial, pinch, flick), hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, Tesla key, /callback/, /ember-gs/`)

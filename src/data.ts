@@ -90,8 +90,8 @@ export const projects: Project[] = [
       'An inference engine for open language models written from scratch in C++17, with no ML frameworks. It loads GGUF model files, tokenizes text and runs Qwen2.5-0.5B-Instruct on the CPU with a KV cache and greedy decoding, and it matches an independent reference layer by layer on the real weights.',
     points: [
       'Checked against an independent float64 reference on the real Qwen2.5-0.5B weights: worst relative error 2.9e-5 across all 24 layers on five prompts, every greedy token identical. The tokenizer matches Hugging Face on 2,671 texts.',
-      'An AVX2 + FMA matmul, chosen at run time, made decoding 3.4x faster (1.4 → 4.8 tokens/s on one thread) and a 75-token prefill 16x faster.',
-      'Memory-mapped GGUF reader that treats model files as untrusted input, with overflow-checked arithmetic. CI builds with GCC and Clang under AddressSanitizer and UBSan. Next: quantization, threads and benchmarks against llama.cpp.',
+      'An AVX2 + FMA matmul, chosen at run time, made decoding 3.4x faster (1.4 → 4.8 tokens/s on one thread) and a 75-token prefill 16x faster. A NEON kernel does the same on ARM: 6-10x faster than the plain loop on GitHub\'s ARM runner.',
+      'Memory-mapped GGUF reader that treats model files as untrusted input, with overflow-checked arithmetic. CI builds and tests on x86 and ARM with GCC and Clang, under AddressSanitizer and UBSan. Next: 8- and 4-bit weights, threads and benchmarks against llama.cpp.',
     ],
     metrics: [
       { value: '3.4x', label: 'faster decoding with AVX2' },
@@ -173,7 +173,7 @@ export const projects: Project[] = [
     ],
     metrics: [
       { value: '4', label: 'pluggable tools' },
-      { value: '0', label: 'eval calls' },
+      { value: 'y/N', label: 'approval before risky actions run' },
     ],
     stack: ['Python', 'Gemini 2.5 Flash', 'JSON Schema'],
     links: [{ label: 'Code', href: 'https://github.com/Keen2640/AIOS' }],
