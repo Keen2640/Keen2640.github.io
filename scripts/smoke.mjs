@@ -329,6 +329,30 @@ try {
     if (!focused.includes('30-second')) fail(`tour ${width}px: focus not returned to the button`)
     await page.close()
   }
+  // No slide is cut off, down to a small phone and a short laptop window (both sizes at once)
+  await Promise.all(
+    [{ width: 375, height: 667 }, { width: 1366, height: 600 }].map(async (viewport) => {
+      const label = `tour ${viewport.width}x${viewport.height}`
+      const page = await browser.newPage({ viewport })
+      await page.goto(base + '/#tour', { waitUntil: 'networkidle' })
+      const slides = await page.locator('.tour-bar').count()
+      for (let k = 1; k <= slides; k++) {
+        await page.locator('.tour-step', { hasText: `0${k} /` }).waitFor({ timeout: 3000 })
+        await page.waitForTimeout(1300) // leave + enter animations
+        const cut = await page.evaluate(() => {
+          const s = document.querySelector('.tour-slide')
+          const box = s.getBoundingClientRect()
+          return [...s.children]
+            .filter((e) => !e.classList.contains('tour-bg'))
+            .map((e) => e.getBoundingClientRect())
+            .some((r) => r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.right > box.right + 1)
+        })
+        if (cut) fail(`${label}: slide ${k} is cut off`)
+        if (k < slides) await page.keyboard.press('ArrowRight')
+      }
+      await page.close()
+    }),
+  )
   {
     const page = await browser.newPage()
     await page.goto(base + '/#tour', { waitUntil: 'networkidle' })

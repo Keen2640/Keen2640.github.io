@@ -2642,6 +2642,8 @@ a:hover .arrow {
   cursor: default;
 }
 .tour-stage {
+  /* slides size themselves to this box (cqh), so nothing is cut off on short laptop windows */
+  container: tour / size;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -2655,8 +2657,10 @@ a:hover .arrow {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 18px;
-  padding: clamp(20px, 5vw, 56px);
+  --tour-px: clamp(20px, 5vw, 56px);
+  --tour-py: clamp(10px, min(5vw, 6cqh), 56px);
+  gap: clamp(8px, 2.6cqh, 18px);
+  padding: var(--tour-py) var(--tour-px);
   overflow: hidden;
 }
 .tour-bg {
@@ -2666,12 +2670,51 @@ a:hover .arrow {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.38;
-  mask-image: linear-gradient(180deg, #000 20%, transparent 95%);
+  opacity: 0.5;
+  mask-image: linear-gradient(180deg, #000 15%, rgba(0, 0, 0, 0.5) 45%, transparent 95%);
 }
-.tour-nextrun {
+.tour-nextrun,
+.tour-splatcore {
   justify-content: flex-end;
   isolation: isolate;
+}
+.tour-nextrun .tr-kicker,
+.tour-nextrun .tr-h {
+  text-shadow: 0 1px 14px rgba(4, 6, 14, 0.85);
+}
+/* splatcore's scene is the picture, not a backdrop, so it gets its own space: above the text on
+   phones, to the right of it on wider screens */
+.tour-bg.tour-bg-scene {
+  position: relative;
+  inset: auto;
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  width: calc(100% + 2 * var(--tour-px));
+  margin: calc(-1 * var(--tour-py)) calc(-1 * var(--tour-px)) 0;
+  opacity: 1;
+  mask-image: linear-gradient(180deg, transparent, #000 14%, #000 82%, transparent);
+}
+@container tour (min-width: 560px) {
+  .tour-bg.tour-bg-scene {
+    position: absolute;
+    top: 0;
+    right: -4%;
+    width: 64%;
+    height: 72%;
+    margin: 0;
+    mask-image: linear-gradient(180deg, transparent, #000 14%, #000 80%, transparent), linear-gradient(90deg, transparent, #000 22%);
+    mask-composite: intersect;
+  }
+  .tour-splatcore .tr-h {
+    font-size: clamp(22px, 6.6cqh, 44px);
+  }
+  .tour-splatcore .tr-big-v {
+    font-size: clamp(44px, 14cqh, 96px);
+  }
+  .tour-splatcore .tr-big-l {
+    max-width: 30ch;
+  }
 }
 .tr-kicker {
   margin: 0;
@@ -2684,7 +2727,7 @@ a:hover .arrow {
 .tr-h {
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(30px, 5.2vw, 52px);
+  font-size: clamp(22px, min(max(30px, 5.2vw), 8cqh), 52px);
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.04;
@@ -2708,7 +2751,7 @@ a:hover .arrow {
 }
 .tr-big-v {
   font-family: var(--display);
-  font-size: clamp(64px, 13vw, 120px);
+  font-size: clamp(44px, min(max(64px, 13vw), 17cqh), 120px);
   font-weight: 650;
   letter-spacing: -0.05em;
   line-height: 0.95;
@@ -2729,8 +2772,9 @@ a:hover .arrow {
 }
 .tr-small > div {
   display: grid;
+  align-content: start;
   gap: 4px;
-  padding: 12px 14px;
+  padding: clamp(8px, 2cqh, 12px) 14px;
   border-radius: 14px;
   border: 1px solid var(--line-2);
   background: rgba(10, 14, 26, 0.55);
@@ -2739,7 +2783,13 @@ a:hover .arrow {
   font-family: var(--display);
   font-size: 22px;
   font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.02em;
+}
+@container tour (max-width: 420px) {
+  .tr-small b {
+    font-size: 18px;
+  }
 }
 .tr-small span {
   font-size: 13px;
@@ -2748,7 +2798,7 @@ a:hover .arrow {
 }
 .tr-viz {
   width: 100%;
-  max-width: 520px;
+  max-width: min(520px, 50cqh);
   height: auto;
   overflow: visible;
 }
@@ -2776,7 +2826,7 @@ a:hover .arrow {
   display: grid;
   grid-template-columns: repeat(24, 1fr);
   gap: 4px;
-  height: 46px;
+  height: clamp(24px, 7cqh, 46px);
   max-width: 520px;
 }
 .tr-layers span {
