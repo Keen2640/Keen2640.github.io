@@ -190,12 +190,12 @@ export type Role = {
 
 export const experience: Role[] = [
   {
-    title: 'Project Mentor, Computer Vision (NextRun)',
+    title: 'Computer Vision Lead (NextRun)',
     org: 'AIS Club at UT Dallas',
     where: 'Richardson, TX',
     period: 'Aug 2026 – Present',
     points: [
-      'Mentor the student team building NextRun\'s computer vision pipeline in PyTorch and OpenCV.',
+      'Lead the student team building NextRun\'s computer vision pipeline in PyTorch and OpenCV.',
       'Connected the team\'s three models to a React Native app through a FastAPI backend, with player profiles, leaderboards and challenges.',
       'Added OSNet re-identification to stop duplicate player tracks, and live on-phone detection with ball tracking and basket counting.',
     ],
