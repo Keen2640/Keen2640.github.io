@@ -5,7 +5,7 @@ import { CountUp } from './CountUp'
 import { fleetNight } from './fleetNight'
 
 // "The 30-second version": a full-screen, story-style tour for people skimming (recruiters).
-// Six slides, five seconds each. Tap the right side (or →) for next, the left side (or ←) for back,
+// Six five-second slides (30 seconds), then an end card that stays. Tap the right side (or →) for next, the left side (or ←) for back,
 // hold (or Space) to pause, Esc to close. Opens from the hero button or from a link to /#tour.
 // Every number here is already on the site and traceable to a project's committed results.
 
@@ -42,6 +42,24 @@ function Small({ items }: { items: [string, string][] }) {
   )
 }
 
+// A looping muted clip behind a slide. With reduced motion it doesn't play: the poster shows instead.
+function Clip({ src, poster, still, className = '' }: { src: string; poster?: string; still: string; className?: string }) {
+  const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if (reduced) return <img className={`tour-bg ${className}`} src={`${BASE}${still}`} alt="" />
+  return (
+    <video
+      className={`tour-bg ${className}`}
+      src={`${BASE}${src}`}
+      poster={poster && `${BASE}${poster}`}
+      autoPlay
+      muted
+      loop
+      playsInline
+      aria-hidden="true"
+    />
+  )
+}
+
 // The real Aug 12, 2025 fleet curves: a shared 11 pm timer spikes the grid, coordination flattens it
 function GridLines() {
   const max = Math.max(...fleetNight[1].gw)
@@ -65,7 +83,7 @@ function GridLines() {
         animate={{ pathLength: 1 }}
         transition={{ duration: 2.2, ease, delay: 0.3 }}
       />
-      <text x="4" y="12" className="tr-viz-l">
+      <text x="146" y="12" className="tr-viz-l">
         everyone on an 11 pm timer
       </text>
       <text x="4" y="104" className="tr-viz-l tr-viz-l-b">
@@ -106,27 +124,41 @@ const SLIDES: Slide[] = [
     ),
   },
   {
+    id: 'splatcore',
+    tag: 'splatcore',
+    render: () => (
+      <>
+        {/* The live viewer's own training replay (keen2640.github.io/splatcore), recorded frame by frame and sped up */}
+        <Clip src="projects/splatcore/splatcore-training.mp4" still="projects/splatcore/splatcore-poster.webp" className="tour-bg-scene" />
+        <p className="tr-kicker">splatcore · C++20, from scratch</p>
+        <h2 className="tr-h">48 images in, a 3D scene out.</h2>
+        <Big v="98.2%" l="of pixels within 5% of the true depth, on unseen views of a synthetic scene" />
+        <Small
+          items={[
+            ['30.3 dB', 'image quality on those views, up from 11.6 at the start'],
+            ['14 ms', 'per training step on 8 CPU threads'],
+          ]}
+        />
+      </>
+    ),
+  },
+  {
     id: 'nextrun',
     tag: 'NextRun',
     render: () => (
       <>
-        <video
-          className="tour-bg"
-          src={`${BASE}projects/nextrun/nextrun-game.mp4`}
-          poster={`${BASE}projects/nextrun/nextrun-game-poster.jpg`}
-          autoPlay
-          muted
-          loop
-          playsInline
-          aria-hidden="true"
+        <Clip
+          src="projects/nextrun/nextrun-game.mp4"
+          poster="projects/nextrun/nextrun-game-poster.jpg"
+          still="projects/nextrun/nextrun-game-poster.jpg"
         />
-        <p className="tr-kicker">NextRun · basketball computer vision</p>
+        <p className="tr-kicker">NextRun · team project, UT Dallas</p>
         <h2 className="tr-h">A phone camera that keeps the box score.</h2>
-        <Big v="95%" l="of shots caught on 543 labelled NBA clips, with zero false shots" />
+        <Big v="95%" l="of shots caught by our team's pipeline on 543 labelled NBA clips, with zero false shots" />
         <Small
           items={[
-            ['0.3 ft', 'median court-mapping error'],
-            ['51→7%', 'missed-ball rate with the new ball model'],
+            ['My part', 'live detection on the phone, and connecting the models to the app'],
+            ['0.3 ft', "median error of the team's court mapping"],
           ]}
         />
       </>
