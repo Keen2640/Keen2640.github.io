@@ -201,6 +201,45 @@ try {
     await page.close()
   }
 
+  // Link previews: the card image exists at 1200 x 630 and every page points at it; the homepage
+  // carries valid JSON-LD Person markup. (dist/og-card.png comes from `npm run og`.)
+  {
+    const card = await fetch(base + '/og-card.png')
+    if (card.status !== 200) fail(`og-card.png returned ${card.status} (run npm run og after the build)`)
+    else {
+      const b = Buffer.from(await card.arrayBuffer())
+      const w = b.readUInt32BE(16), h = b.readUInt32BE(20) // PNG IHDR
+      if (b.toString('ascii', 1, 4) !== 'PNG' || w !== 1200 || h !== 630) fail(`og-card.png is not a 1200x630 PNG (${w}x${h})`)
+    }
+    for (const path of PAGES) {
+      const html = await (await fetch(base + path)).text()
+      for (const tag of ['og:image" content="https://keen2640.github.io/og-card.png', 'twitter:card" content="summary_large_image', 'og:image:alt'])
+        if (!html.includes(tag)) fail(`${path}: missing ${tag.split('"')[0]}`)
+    }
+    const home = await (await fetch(base + '/')).text()
+    const ld = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)
+    try {
+      const person = JSON.parse(ld?.[1] ?? '')
+      if (person['@type'] !== 'Person' || !person.name || !person.sameAs?.length) fail('JSON-LD is not a Person with a name and sameAs')
+    } catch {
+      fail('homepage JSON-LD is missing or not valid JSON')
+    }
+  }
+
+  // "How I measure": three cards, each linking to a page that answers 200.
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    const links = await page.$$eval('.measure-card a', (as) => as.map((a) => a.getAttribute('href')))
+    if (links.length !== 3) fail(`How I measure: ${links.length} cards, want 3`)
+    for (const href of links) {
+      if (!href || href.startsWith('http')) continue // the GitHub link is checked by hand, not from CI
+      const r = await fetch(base + href)
+      if (r.status !== 200) fail(`How I measure: ${href} returned ${r.status}`)
+    }
+    await page.close()
+  }
+
   // NextRun eval explorer: picking an event and a version redraws the 543 clips, and the counts add up.
   {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
@@ -387,4 +426,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, scripted hand (tutorial, pinch, flick), hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, resume download, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, scripted hand (tutorial, pinch, flick), hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, resume download, link-preview card + JSON-LD, How I measure, Tesla key, /callback/, /ember-gs/`)

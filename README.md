@@ -72,7 +72,9 @@ recorded test-set evaluations in the NextRun repo (`backend/eval`, read by `back
 
 The llm-engine card's numbers come from that repo's committed results: `results/qwen2.5-0.5b-reference-check.json`
 (layer-by-layer check), `results/matmul-avx2.json` (3.4x decoding, 16x prefill) and `results/matmul-neon.json`
-(6-10x on GitHub's ARM runner). AIOS's "y/N" is its README's human-in-the-loop approval for risky actions.
+(6-10x on GitHub's ARM runner) and `results/quantization.json` (1,885 → 501 / 265 MiB, 2.5x / 2.9x decoding,
++0.3% / +19% perplexity; 3.8x = 1,885 / 501). The "How I measure" cards (`measures` in `src/data.ts`) point at the
+pages that show each claim: the NextRun eval explorer, the ember-gs case study and llm-engine's `results/`. AIOS's "y/N" is its README's human-in-the-loop approval for risky actions.
 
 The email address is hidden until `profile.email` in `src/data.ts` is set.
 
