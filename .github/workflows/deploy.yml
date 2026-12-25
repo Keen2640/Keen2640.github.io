@@ -30,6 +30,9 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+      # the link-preview image is rendered from the built hero, so it always matches the site
+      - run: npx playwright install --with-deps chromium
+      - run: npm run og
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -24,6 +24,8 @@ jobs:
         run: npm run build
       - name: Install Chromium for the smoke test
         run: npx playwright install --with-deps chromium
+      - name: Link-preview card (dist/og-card.png, rendered from the built hero)
+        run: npm run og
       - name: Smoke test the built site
         run: npm run smoke
       - name: Lighthouse budget (mobile, median of 3 runs)
@@ -34,7 +36,7 @@ jobs:
       # so a reviewer can see what broke.
       - name: Screenshots (phone and desktop, every page)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: npm run shots
+        run: npm run shots && { cp dist/og-card.png shots/ 2>/dev/null || true; }
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         with:
@@ -100,6 +102,8 @@ jobs:
               echo
             done
             echo "<sub>First screen shown; click an image for the full page. Dark scheme, Chromium.</sub>"
+            echo
+            [ -f preview/shots/og-card.png ] && echo "**Link preview** (og:image, as LinkedIn and iMessage show it)  " && echo "<img src=\"$raw/og-card.png\" width=\"480\">"
             echo
             [ -f preview/lighthouse.md ] && cat preview/lighthouse.md
           } > comment.md
