@@ -92,12 +92,12 @@ export const projects: Project[] = [
       'An inference engine for open language models written from scratch in C++17, with no ML frameworks. It loads GGUF model files, tokenizes text and runs Qwen2.5-0.5B-Instruct on the CPU with a KV cache and greedy decoding, and it matches an independent reference layer by layer on the real weights.',
     points: [
       'Checked against an independent float64 reference on the real Qwen2.5-0.5B weights: worst relative error 2.9e-5 across all 24 layers on five prompts, every greedy token identical. The tokenizer matches Hugging Face on 2,671 texts.',
-      'An AVX2 + FMA matmul, chosen at run time, made decoding 3.4x faster (1.4 → 4.8 tokens/s on one thread) and a 75-token prefill 16x faster. A NEON kernel does the same on ARM: 6-10x faster than the plain loop on GitHub\'s ARM runner.',
-      'Memory-mapped GGUF reader that treats model files as untrusted input, with overflow-checked arithmetic. CI builds and tests on x86 and ARM with GCC and Clang, under AddressSanitizer and UBSan. Next: 8- and 4-bit weights, threads and benchmarks against llama.cpp.',
+      'Fast on a CPU: AVX2 and NEON matmuls (3.4x faster decoding on x86), then 8- and 4-bit weights in llama.cpp\'s Q8_0 / Q4_0 formats, bit-exact with its quantizer: 501 / 265 MiB instead of 1,885 and 2.5x / 2.9x faster decoding, at +0.3% / +19% perplexity on real text.',
+      'Memory-mapped GGUF reader that treats model files as untrusted input, with overflow-checked arithmetic. CI builds and tests on x86 and ARM with GCC and Clang, under AddressSanitizer and UBSan. Next: threads and benchmarks against llama.cpp.',
     ],
     metrics: [
-      { value: '3.4x', label: 'faster decoding with AVX2' },
       { value: '24/24', label: 'layers match the reference' },
+      { value: '3.8x', label: 'smaller weights at 8 bits, +0.3% perplexity' },
     ],
     stack: ['C++17', 'CMake', 'GGUF', 'NumPy (tests)', 'GitHub Actions'],
     links: [{ label: 'Code', href: 'https://github.com/Keen2640/llm-engine' }],
@@ -247,4 +247,31 @@ export const coursework = [
   'Linear Algebra',
   'Data Structures & Algorithms',
   'Discrete Math',
+]
+
+// "How I measure": three habits, each backed by a page that shows it. Sources: the NextRun case study's
+// eval explorer (543 held-out clips), the ember-gs case study (364 nights, the 0.2-point forecaster
+// result) and llm-engine's results/ files (the layer-by-layer reference check).
+export const measures = [
+  {
+    kicker: 'Held-out test sets',
+    value: '543',
+    unit: 'clips it never trained on',
+    text: 'NextRun is scored end to end on labelled NBA clips, event by event, and the page shows the ones it still gets wrong.',
+    link: { label: 'Explore the eval', href: `${import.meta.env.BASE_URL}projects/nextrun/` },
+  },
+  {
+    kicker: 'Honest baselines',
+    value: '364',
+    unit: 'real nights, 4 strategies',
+    text: 'ember-gs runs every charging strategy on every night of 2025. My ML forecaster beat the market plan by only 0.2 points, and the case study says so.',
+    link: { label: 'See every night', href: `${import.meta.env.BASE_URL}projects/ember-gs/` },
+  },
+  {
+    kicker: 'Reproducible numbers',
+    value: '24/24',
+    unit: 'layers match a float64 reference',
+    text: 'Every llm-engine number is committed with the command that produced it, and the engine is checked layer by layer against an independent reference.',
+    link: { label: 'Read the results', href: 'https://github.com/Keen2640/llm-engine/tree/main/results' },
+  },
 ]
