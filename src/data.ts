@@ -16,6 +16,8 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/aniketh-sriramoju-75b46528b',
   // Shown only once Aniketh OKs putting it on the public site. Set to the address to turn it on.
   email: null as string | null,
+  // Public copy: no phone number or address. File name is what recruiters see after downloading.
+  resume: `${import.meta.env.BASE_URL}Aniketh_Sriramoju_Resume.pdf`,
 }
 
 export type Metric = { value: string; label: string; detail?: string }

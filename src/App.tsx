@@ -162,12 +162,18 @@ function Hero({ onTour }: { onTour: () => void }) {
             <a className="btn" href="#work">
               See the work
             </a>
-            <a className="btn btn-round" href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn">
-              <LinkedInIcon />
-            </a>
-            <a className="btn btn-round" href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
-              <GitHubIcon />
-            </a>
+            <div className="hero-links">
+              <a className="btn" href={profile.resume} download>
+                <DownloadIcon />
+                Resume
+              </a>
+              <a className="btn btn-round" href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn">
+                <LinkedInIcon />
+              </a>
+              <a className="btn btn-round" href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+                <GitHubIcon />
+              </a>
+            </div>
           </motion.div>
         </div>
         <motion.div className="hero-stage" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.1, ease, delay: 0.25 }}>
@@ -543,10 +549,19 @@ function GitHubIcon() {
   )
 }
 
+function DownloadIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="ci-icon">
+      <path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 function Contact() {
   const links = [
     { label: 'LinkedIn', sub: 'Send me a message', handle: 'in/aniketh-sriramoju', href: profile.linkedin, icon: <LinkedInIcon />, primary: true },
     { label: 'GitHub', sub: 'Read the code', handle: '@Keen2640', href: profile.github, icon: <GitHubIcon />, primary: false },
+    { label: 'Resume', sub: 'Download the PDF', handle: 'one page', href: profile.resume, icon: <DownloadIcon />, primary: false, download: true },
     ...(profile.email ? [{ label: 'Email', sub: 'Write to me', handle: profile.email, href: `mailto:${profile.email}`, icon: null, primary: false }] : []),
   ]
   return (
@@ -578,6 +593,7 @@ function Contact() {
                     key={l.label}
                     className={`contact-link ${l.primary ? 'is-primary' : ''}`}
                     href={l.href}
+                    download={'download' in l || undefined}
                     target={l.href.startsWith('http') ? '_blank' : undefined}
                     rel="noreferrer"
                     initial={{ opacity: 0, y: 16 }}
@@ -593,7 +609,7 @@ function Contact() {
                         <span className="cl-handle"> · {l.handle}</span>
                       </span>
                     </span>
-                    <span className="cl-arrow">
+                    <span className={`cl-arrow ${'download' in l ? 'is-down' : ''}`}>
                       <Arrow />
                     </span>
                   </motion.a>
