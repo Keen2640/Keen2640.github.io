@@ -9,6 +9,7 @@
 //     bundle; that only loads when "Play with your hand" is pressed
 //   - hand tracking failing (CDN unreachable) shows a fallback message announced to screen readers
 //   - the resume buttons (hero, contact, end of the tour) download a real PDF under a clear file name
+//   - right after an update, a browser holding the previous version of a page recovers by itself
 //   - the URLs other systems depend on still resolve: the Tesla Fleet API public key,
 //     the OAuth callback page and the old ember-gs page (see README, "Files that must keep their URLs")
 //
@@ -416,6 +417,48 @@ try {
     if (!(await page.locator('.tour').count())) fail('tour: a link to /#tour does not open it')
     await page.close()
   }
+
+  // After an update: a browser still holding the previous HTML must end up on the new version, on every page.
+  // If the files are simply unreachable it must not reload in a loop, and must say something.
+  await Promise.all(
+    PAGES.flatMap((path) => [
+      (async () => {
+        const page = await browser.newPage()
+        const old = (await (await fetch(base + path)).text()).replace(/(\/assets\/)[\w-]+(\.js"><\/script>)/, '$1previous-build$2')
+        if (!old.includes('previous-build')) fail(`stale ${path}: could not fake the previous version`)
+        await page.route(base + path, (r) => r.fulfill({ contentType: 'text/html', body: old }), { times: 1 })
+        await page.goto(base + path)
+        if (!(await page.locator('#root h1').first().waitFor({ timeout: 8000 }).then(() => true, () => false)))
+          fail(`stale ${path}: a visitor holding the previous version stays on a blank page`)
+        await page.close()
+      })(),
+      (async () => {
+        const page = await browser.newPage()
+        let loads = 0
+        page.on('request', (r) => r.isNavigationRequest() && loads++)
+        await page.route(/\/assets\/[^/]*\.js$/, (r) => r.fulfill({ status: 404, body: 'not found' }))
+        await page.goto(base + path)
+        await page.waitForTimeout(2500)
+        if (loads !== 1) fail(`unreachable files ${path}: loaded the page ${loads} times instead of once`)
+        if (!/refresh/.test(await page.locator('#root').innerText())) fail(`unreachable files ${path}: the page is blank`)
+        await page.close()
+      })(),
+    ]),
+  )
+  // The same for a tab left open across an update: hand tracking, which loads on demand, is gone by then
+  {
+    const page = await browser.newPage()
+    let loads = 0
+    page.on('request', (r) => r.isNavigationRequest() && loads++)
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    const newer = (await (await fetch(base + '/')).text()).replace(/(\/assets\/)[\w-]+(\.js"><\/script>)/, '$1next-build$2')
+    await page.route(/vision_bundle-[^/]*\.js$/, (r) => r.fulfill({ status: 404, body: 'not found' }))
+    await page.route(base + '/', (r) => r.fulfill({ contentType: 'text/html', body: newer }), { times: 1 })
+    await page.getByRole('button', { name: /play with your hand/i }).click()
+    await page.waitForTimeout(3000)
+    if (loads !== 2 || !(await page.locator('#root h1').count())) fail(`tab open across an update: page loads ${loads}, expected one reload`)
+    await page.close()
+  }
 } finally {
   await browser.close()
   closeServer()
@@ -426,4 +469,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, scripted hand (tutorial, pinch, flick), hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, resume download, link-preview card + JSON-LD, How I measure, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, scripted hand (tutorial, pinch, flick), hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, resume download, link-preview card + JSON-LD, How I measure, stale-page recovery, Tesla key, /callback/, /ember-gs/`)
