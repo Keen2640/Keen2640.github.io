@@ -1405,6 +1405,9 @@ a:hover .arrow {
   border-color: var(--accent);
   color: #0a1020;
 }
+.cl-arrow.is-down {
+  rotate: 135deg;
+}
 .contact-link:hover .cl-arrow .arrow {
   animation: arrow-out 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1544,6 +1547,20 @@ a:hover .arrow {
 @media (max-width: 860px) {
   .contact-body {
     grid-template-columns: 1fr;
+  }
+}
+/* side by side, the status panel is as tall as the links and its lines share the space */
+@media (min-width: 861px) {
+  .contact-status {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .cs-lines {
+    flex: 1;
+  }
+  .cs-line {
+    align-items: center;
   }
 }
 @media (max-width: 520px) {
@@ -2856,6 +2873,29 @@ a:hover .arrow {
 .btn-round .ci-icon {
   width: 19px;
   height: 19px;
+}
+.btn[download] .ci-icon {
+  width: 17px;
+  height: 17px;
+}
+/* resume + profile icons wrap as one group; on phones they share a row with "See the work" */
+.hero-links {
+  display: flex;
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .hero-links {
+    display: contents;
+  }
+  .hero-actions {
+    gap: 8px;
+  }
+  .hero-actions .btn:not(.btn-tour, .btn-round) {
+    padding: 0 12px;
+  }
+  .hero-actions .btn[download] .ci-icon {
+    display: none;
+  }
 }
 @media (max-width: 720px) {
   .hero-actions .btn.btn-round {

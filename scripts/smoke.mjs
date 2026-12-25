@@ -8,6 +8,7 @@
 //   - performance: the first visit downloads no third-party resources and not the MediaPipe
 //     bundle; that only loads when "Play with your hand" is pressed
 //   - hand tracking failing (CDN unreachable) shows a fallback message announced to screen readers
+//   - the resume buttons (hero, contact, end of the tour) download a real PDF under a clear file name
 //   - the URLs other systems depend on still resolve: the Tesla Fleet API public key,
 //     the OAuth callback page and the old ember-gs page (see README, "Files that must keep their URLs")
 //
@@ -301,6 +302,23 @@ try {
     if (!alert) fail('hand tracking failed without an announced (role="alert") message')
     await ctx.close()
   }
+  // Resume: click the hero button for real, then check the other places link to the same file
+  {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.locator('.hero-actions a[download]').click()])
+    if (dl.suggestedFilename() !== 'Aniketh_Sriramoju_Resume.pdf') fail(`resume: downloads as ${dl.suggestedFilename()}`)
+    if (!(await readFile(await dl.path())).subarray(0, 5).equals(Buffer.from('%PDF-'))) fail('resume: the download is not a PDF')
+    const hero = await page.locator('.hero-actions a[download]').getAttribute('href')
+    if ((await page.locator('.contact-links a[download]').getAttribute('href')) !== hero) fail('resume: contact link differs from the hero link')
+    await page.goto(base + '/?t#tour', { waitUntil: 'networkidle' })
+    for (let k = 0; k < 8; k++) await page.keyboard.press('ArrowRight')
+    const end = page.locator('.tour a[download]')
+    await end.waitFor({ timeout: 3000 }).catch(() => {}) // the end card animates in after the last key press
+    if (!(await end.count()) || (await end.getAttribute('href')) !== hero) fail('resume: no matching link on the tour end card')
+    await page.close()
+  }
+
   // The 30-second tour: opens from the hero, advances by key and by itself, passes axe inside
   // the dialog, closes on Escape with focus back on the button, and opens from a /#tour link.
   for (const width of [375, 1280]) {
@@ -369,4 +387,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, scripted hand (tutorial, pinch, flick), hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages x 4 viewports, images, nav links, accessibility (axe + keyboard), lazy MediaPipe, hand-tracking fallback, scripted hand (tutorial, pinch, flick), hero keyboard play, NextRun eval explorer, ember-gs year chart, 30-second tour, resume download, Tesla key, /callback/, /ember-gs/`)

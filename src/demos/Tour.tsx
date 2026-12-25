@@ -233,6 +233,9 @@ const SLIDES: Slide[] = [
           <a className="btn" href={profile.github} target="_blank" rel="noreferrer">
             See my GitHub
           </a>
+          <a className="btn" href={profile.resume} download>
+            Download my resume
+          </a>
         </div>
       </>
     ),
