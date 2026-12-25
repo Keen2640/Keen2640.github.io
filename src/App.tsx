@@ -5,7 +5,7 @@ import { AgentDemo } from './demos/AgentDemo'
 import { GridDemo } from './demos/GridDemo'
 import { CountUp } from './demos/CountUp'
 import { EpicsViz, JobFitViz } from './demos/ProjectViz'
-import { coursework, experience, nextrun, profile, projects, skills, type Project } from './data'
+import { coursework, experience, measures, nextrun, profile, projects, skills, type Project } from './data'
 import { LoopClip } from './demos/LoopClip'
 import { SplatDemo } from './demos/SplatDemo'
 import { Tour } from './demos/Tour'
@@ -197,6 +197,58 @@ function Hero({ onTour }: { onTour: () => void }) {
   )
 }
 
+// Three cards on how the numbers on this site are produced. Each has a small ruler whose ticks fill in
+// when it scrolls into view (instantly with reduced motion), and links to the page that shows it.
+function Measure() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [on, setOn] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    if (on) return
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setOn(true)
+          io.disconnect()
+        }
+      },
+      { threshold: 0.35 },
+    )
+    io.observe(ref.current!)
+    return () => io.disconnect()
+  }, [on])
+  return (
+    <div className={`measure ${on ? 'is-on' : ''}`} ref={ref} aria-labelledby="measure-h">
+      <h3 id="measure-h" className="measure-h">
+        How I measure
+      </h3>
+      <div className="measure-grid">
+        {measures.map((m, i) => (
+          <Reveal key={m.kicker} i={i} className="measure-card">
+            <div className="ruler" aria-hidden>
+              {Array.from({ length: 24 }, (_, k) => (
+                <span key={k} style={{ transitionDelay: `${i * 120 + k * 22}ms` }} className={k % 6 === 0 ? 'major' : undefined} />
+              ))}
+            </div>
+            <div className="measure-k">
+              <span className="kicker-n">0{i + 1}</span>
+              {m.kicker}
+            </div>
+            <div className="measure-v">
+              <CountUp value={m.value} />
+              <span className="measure-u">{m.unit}</span>
+            </div>
+            <p>{m.text}</p>
+            <a className="measure-link" href={m.link.href} {...(m.link.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>
+              {m.link.label}
+              <span aria-hidden> →</span>
+            </a>
+          </Reveal>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function About() {
   return (
     <section id="about" className="section">
@@ -249,6 +301,7 @@ function About() {
             </div>
           </Reveal>
         </div>
+        <Measure />
       </div>
     </section>
   )
