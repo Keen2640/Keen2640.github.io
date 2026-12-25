@@ -215,7 +215,7 @@ export const experience: Role[] = [
   },
   {
     title: 'Software Development Intern',
-    org: 'Artisto AI',
+    org: 'Aristo AI',
     where: 'Remote',
     period: 'May 2024 – Aug 2024',
     points: [
