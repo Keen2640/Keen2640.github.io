@@ -3,7 +3,8 @@
 //   - links inside the site (#sections, other pages, the resume) lead somewhere
 //   - nothing is cut off at phone (375 px) and desktop (1280 px) widths
 //   - accessibility: no serious or critical axe-core problems, a working skip link, visible keyboard focus
-//   - nothing moves by itself: no scripts, animations, transitions or autoplaying video
+//   - nothing moves by itself: no CSS animations or transitions, no autoplaying video, no scripts from other files
+//   - the homepage's 3D scene draws, turns and trains, and the ember-gs chart switches
 //   - each page is one complete file: no separate stylesheet or script that could go missing after an update
 //   - the resume downloads as a real PDF under a clear file name, and the video plays when asked to
 //   - link previews: the share image and the tags that point at it
@@ -70,7 +71,7 @@ try {
       else if (id && !(await r.text()).includes(`id="${id}"`)) fail(`${label}: link ${href} has no matching element`)
     }
 
-    // nothing moves by itself, and nothing runs
+    // nothing moves by itself, and no script is a separate file
     const lively = await page.evaluate(() => {
       const out = []
       for (const el of document.querySelectorAll('*')) {
@@ -79,8 +80,8 @@ try {
         if (cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0)) out.push(`${el.tagName} has a transition`)
       }
       for (const v of document.querySelectorAll('video')) if (v.autoplay || v.loop || !v.paused || !v.controls) out.push('video plays by itself or has no controls')
-      for (const s of document.scripts) if (s.type !== 'application/ld+json') out.push('there is a script on the page')
-      if (document.querySelector('canvas, iframe')) out.push('there is a canvas or an embedded page')
+      for (const s of document.scripts) if (s.src) out.push('a script comes from a separate file')
+      if (document.querySelector('iframe')) out.push('there is an embedded page')
       return [...new Set(out)]
     })
     for (const l of lively) fail(`${label}: ${l}`)
@@ -217,6 +218,33 @@ try {
     await page.close()
   }
 
+  // The 3D scene and the chart: still until used, then they respond
+  for (const width of [375, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } })
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { await page.close(); continue }
+    await page.waitForSelector('.scene.live', { timeout: 10000 }).catch(() => fail(`scene ${width}px: never drew`))
+    const shot = () => page.evaluate(() => document.querySelector('.scene canvas').toDataURL())
+    const first = await shot()
+    await page.waitForTimeout(500)
+    if ((await shot()) !== first) fail(`scene ${width}px: moves by itself`)
+    const box = await page.locator('.scene').boundingBox()
+    const at = [Math.min(width - 60, box.x + box.width * 0.7), box.y + box.height * 0.6]
+    await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] - 90, at[1], { steps: 4 }); await page.mouse.up()
+    await page.waitForTimeout(400)
+    const turned = await shot()
+    if (turned === first) fail(`scene ${width}px: dragging does not turn it`)
+    await page.locator('#train').focus()
+    for (let i = 0; i < 3; i++) await page.keyboard.press('PageDown')
+    await page.waitForTimeout(1500)
+    if ((await shot()) === turned) fail(`scene ${width}px: the training slider changes nothing`)
+    const peak = () => page.locator('#night .peak').textContent()
+    const before = await peak()
+    await page.getByLabel('They coordinate').click({ timeout: 5000 })
+    if (!/9\.1 GW/.test(before) || !/5\.2 GW/.test(await peak())) fail(`chart ${width}px: shows ${before}, then ${await peak()}`)
+    await page.close()
+  }
+
   // The NextRun video plays when asked to (H.264 is missing from some Chromium builds: skip it there)
   for (const path of ['/', '/projects/nextrun/']) {
     const page = await browser.newPage()
@@ -241,4 +269,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages at 2 widths, pictures, links, accessibility, nothing moving, self-contained pages, resume, video, link previews, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages at 2 widths, pictures, links, accessibility, nothing moving by itself, 3D scene, chart, self-contained pages, resume, video, link previews, Tesla key, /callback/, /ember-gs/`)

@@ -2,10 +2,10 @@
 
 ## Rules for changes
 
-- **Keep it plain.** White background, normal text, real pictures and charts of the work, ordinary links. No
-  animations, autoplay, glowing dots, badges, pills, card grids, gradients, fake terminals or number counters. The
-  earlier animated version was taken out on purpose in December 2026. `npm run smoke` fails if something moves by itself
-  or a script is added.
+- **Colorful, and moved by the visitor.** The colors come from the knot; each project has one. Things respond when
+  somebody drags or picks something. Nothing animates by itself: no looping effects, scroll reveals, glowing dots,
+  badges, pills, card grids or fake terminals. `npm run smoke` checks this.
+- **Show the real thing.** Real output, real data, sizes drawn to scale. No decoration that only looks technical.
 - **Write like a person.** Short, specific, first person. No slogans as headings.
 - **Every number has a source** (see the table in README.md): the resume or a project's committed results. No invented
   results, quotes or employers. Say so when something doesn't work yet.

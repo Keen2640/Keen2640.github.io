@@ -2,8 +2,9 @@
 
 My personal site: https://keen2640.github.io
 
-It's three HTML pages and one stylesheet, with no JavaScript. Vite puts the stylesheet inside each page and copies
-everything in `public/` as it is.
+It's three HTML pages, one stylesheet and two small scripts, with no framework. The knot at the top is a real scene
+trained by [splatcore](https://github.com/Keen2640/splatcore), drawn live with WebGL2. Vite puts the styles and scripts
+inside each page and copies everything in `public/` as it is.
 
 ```bash
 npm install
@@ -20,6 +21,11 @@ npm run shots       # after a build: screenshots in shots/
 - `index.html`: the homepage
 - `projects/nextrun/index.html` and `projects/ember-gs/index.html`: the two project write-ups
 - `src/site.css`: all the styles
+- `src/knot.js`: draws the 3D scene; `src/chart.js`: the ember-gs chart
+- `public/data/`: the trained scene (`knot.bin`) and 7 earlier training steps (`knot-training.bin`), copied from
+  splatcore's `web/data/timeline.bin`
+- `public/fonts/`: Archivo, under the SIL Open Font License
+- `scripts/knot-poster.mjs`: saves the picture shown before the scene is ready
 - `public/`: the resume, pictures, charts and the files below that must keep their addresses
 - `scripts/night-chart.mjs`: draws the small chart on the homepage from the ember-gs repo's own chart
 

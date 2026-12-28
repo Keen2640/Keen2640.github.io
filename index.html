@@ -6,6 +6,8 @@
     <title>Aniketh Sriramoju</title>
     <meta name="description" content="Aniketh Sriramoju is a computer science student at UT Dallas who works on computer vision, machine learning and the software around them." />
     <link rel="canonical" href="https://keen2640.github.io/" />
+    <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#05050d" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://keen2640.github.io/" />
@@ -14,7 +16,7 @@
     <meta property="og:image" content="https://keen2640.github.io/og-card.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Aniketh Sriramoju, computer science at UT Dallas, next to a frame of NextRun tracking players in a pickup basketball game" />
+    <meta property="og:image:alt" content="Aniketh Sriramoju, computer science at UT Dallas, next to a rainbow-colored 3D knot rendered by the splatcore project" />
     <meta property="og:site_name" content="Aniketh Sriramoju" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://keen2640.github.io/og-card.png" />
@@ -30,11 +32,10 @@
       }
     </script>
   </head>
-  <body>
+  <body class="home">
     <a class="skip" href="#work">Skip to projects</a>
 
-    <header>
-      <h1>Aniketh Sriramoju</h1>
+    <header class="hero" id="about">
       <nav aria-label="Main">
         <a href="#work">Projects</a>
         <a href="#experience">Experience</a>
@@ -42,228 +43,224 @@
         <a href="https://github.com/Keen2640">GitHub</a>
         <a href="https://www.linkedin.com/in/aniketh-sriramoju-75b46528b">LinkedIn</a>
       </nav>
-    </header>
-
-    <main>
-      <div class="intro" id="about">
+      <div class="scene">
+        <img src="/projects/splatcore/knot.webp" alt="A rainbow-colored knot floating over a black and white checkered disc" width="1200" height="1200" fetchpriority="high" draggable="false" />
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <h1><span>Aniketh</span> <span>Sriramoju</span></h1>
+      <div class="hello">
         <p>
-          I'm a computer science student at UT Dallas, graduating in May 2028. Most of what I build is computer vision
-          or machine learning, along with the backend and app it needs before anyone can use it.
-        </p>
-        <p>
-          Right now I lead the computer vision team for NextRun, a student project that turns video of pickup
-          basketball into a box score. I'm also the lead developer at EPICS, where our app replaced a 50-person team's
-          spreadsheets.
-        </p>
-        <p>
-          I'm looking for a software or machine learning internship for summer 2027. The fastest way to reach me is
-          <a href="https://www.linkedin.com/in/aniketh-sriramoju-75b46528b">LinkedIn</a>.
+          I'm a computer science student at UT Dallas. I build computer vision and machine learning projects, and the
+          apps around them. I'm looking for an internship for summer 2027.
         </p>
       </div>
+      <div class="controls" hidden>
+        <label for="train">Drag to train it <output id="readout" for="train">Step 3,000 of 3,000</output></label>
+        <input id="train" type="range" min="0" max="7" step="0.01" value="7" />
+        <label class="quiet" for="turn">Turn the scene</label>
+        <input class="quiet" id="turn" type="range" min="-180" max="180" step="1" value="0" />
+      </div>
+    </header>
 
-      <section id="work">
-        <h2>Projects</h2>
+    <main id="work">
+      <section class="splat">
+        <h2>splatcore</h2>
+        <div class="words">
+          <p class="lead">The knot up there is running live. Drag it to look around.</p>
+          <p>
+            I wrote a 3D Gaussian Splatting renderer and trainer in C++20, without any autograd or GPU libraries. It
+            starts from 8,000 random blobs, studies 48 images, and ends with a scene you can see from any side. I worked
+            out the gradients by hand and checked them against finite differences.
+          </p>
+          <p>
+            On 8 camera angles it never trained on, it scores 30.3 dB PSNR, and 98.2% of pixels are within 5% of the true
+            depth. The scene is synthetic. Getting it to work from real photos comes next.
+          </p>
+          <p class="links">
+            <a href="https://keen2640.github.io/splatcore/">Open the full viewer</a>
+            <a href="https://github.com/Keen2640/splatcore">Code</a>
+          </p>
+        </div>
+      </section>
 
-        <article class="project big">
-          <figure>
-            <video controls muted playsinline preload="none" width="880" height="494" poster="/projects/nextrun/nextrun-game-poster.jpg" aria-label="NextRun running on an outdoor pickup game, with players, ball and court tracked">
-              <source src="/projects/nextrun/nextrun-game.mp4" type="video/mp4" />
-            </video>
-            <figcaption>
-              NextRun's output on a pickup game. It labels the players and teams, follows the ball, and maps everyone onto
-              the court diagram in the corner.
-            </figcaption>
-          </figure>
-          <div class="text">
-            <h3>NextRun</h3>
-            <p class="when">With the AIS club at UT Dallas, Aug 2026 to now</p>
+      <section class="nextrun">
+        <h2>NextRun</h2>
+        <figure>
+          <video controls muted playsinline preload="none" width="880" height="494" poster="/projects/nextrun/nextrun-game-poster.jpg" aria-label="NextRun running on an outdoor pickup game, with players, ball and court tracked">
+            <source src="/projects/nextrun/nextrun-game.mp4" type="video/mp4" />
+          </video>
+        </figure>
+        <div class="split">
+          <div class="words">
+            <p class="lead">Film a pickup game on your phone and get the box score.</p>
             <p>
-              Film a pickup game on your phone and get shots, makes, threes, assists and rebounds for each player. Three
-              YOLO26 models find the players, the ball and rim, and the court. I connected them to our React Native app
-              through a FastAPI backend, then added a live mode that follows the ball and counts baskets.
+              Three YOLO26 models find the players, the ball and rim, and the court. I lead the computer vision team at
+              AIS, UT Dallas. I connected the models to our React Native app through a FastAPI backend, then added a live
+              mode that follows the ball and counts baskets.
             </p>
             <p>
               One problem was the same player showing up as several people after stepping behind someone. I added a check
               that compares what a player looks like before and after the gap, using a re-identification model called
               OSNet.
             </p>
-            <p>
-              On 543 labelled NBA clips it catches 95% of shots and gets the points exactly right in 79% of clips. Assists
-              are still weak: of the 153 clips that have one, it misses 108.
-            </p>
             <p class="links">
               <a href="/projects/nextrun/">How it works and all the results</a>
               <a href="https://github.com/aisutd/nextrun">Code</a>
             </p>
           </div>
-        </article>
-
-        <article class="project">
-          <figure>
-            <img class="crop" src="/projects/splatcore/splatcore-poster.webp" alt="A rainbow-colored knot over a checkered disc, rendered by splatcore" width="880" height="660" loading="lazy" />
-            <figcaption>The reconstructed scene. The outlines are camera positions.</figcaption>
-          </figure>
-          <div class="text">
-            <h3>splatcore</h3>
-            <p class="when">C++20, Dec 2026 to now</p>
-            <p>
-              A 3D Gaussian Splatting renderer and trainer, written without any autograd or GPU libraries. It starts from
-              8,000 random blobs, trains on 48 images, and ends with a 3D scene you can view from new angles. I derived
-              the gradients by hand and checked them against finite differences.
-            </p>
-            <p>
-              On 8 camera angles it never trained on, it scores 30.3 dB PSNR, and 98.2% of pixels are within 5% of the
-              true depth. The scene is synthetic. Getting it to work from real photos comes next.
-            </p>
-            <p class="links">
-              <a href="https://keen2640.github.io/splatcore/">Try it in your browser</a>
-              <a href="https://github.com/Keen2640/splatcore">Code</a>
-            </p>
+          <div>
+            <h3>What it catches in 543 labelled NBA clips</h3>
+            <ul class="bars">
+              <li><span>Shots</span><i style="--v: 95%"></i><b>95%</b><small>517 of 543</small></li>
+              <li><span>Made shots</span><i style="--v: 82%"></i><b>82%</b><small>212 of 259</small></li>
+              <li><span>3-point attempts</span><i style="--v: 58%"></i><b>58%</b><small>88 of 151</small></li>
+              <li><span>Assists</span><i style="--v: 29%"></i><b>29%</b><small>45 of 153</small></li>
+            </ul>
+            <p class="small">Assists are the weak spot. The points come out exactly right in 79% of clips.</p>
           </div>
-        </article>
+        </div>
+      </section>
 
-        <article class="project">
-          <figure>
-            <img class="framed" src="/projects/ember-gs/night.svg" alt="Line chart of EV charging load on the night of August 12, 2025. Cars that each pick the cheapest hours peak at 9.1 gigawatts around 3 am; coordinated cars peak at 5.2; cars that charge on plug-in peak at 5.0 around 8 pm." width="480" height="330" loading="lazy" />
-            <figcaption>A million simulated EVs on one real Texas night, August 12, 2025.</figcaption>
-          </figure>
-          <div class="text">
-            <h3>ember-gs</h3>
-            <p class="when">Python, Nov 2026 to now</p>
+      <section class="ember">
+        <h2>ember-gs</h2>
+        <div class="split wide">
+          <div class="words">
+            <p class="lead">What happens to the Texas grid when a million electric cars charge on the same night?</p>
             <p>
-              Decides when to charge a Tesla using Texas electricity prices. Backtested on 364 nights of 2025, following
-              the day-ahead prices cost 8.5% less than charging off-peak. I also trained my own price forecaster, and it
-              only beat that by 0.2 points. It talks to a real Tesla through Tesla's API and can only send charging
-              commands.
+              It started as a planner for charging one Tesla. Backtested on 364 nights of 2025, following the day-ahead
+              prices cost 8.5% less than charging off-peak. I also trained my own price forecaster, and it only beat that
+              by 0.2 points.
             </p>
             <p>
-              Then I tried it with a million simulated cars. When every car goes for the cheapest hours, they all pick the
-              same ones and create a new peak. Having them coordinate cut the peak by 45% on average.
+              Then I simulated a million cars. Having them coordinate cut the peak by 45% on average. It talks to a real
+              Tesla through Tesla's API and can only send charging commands.
             </p>
             <p class="links">
               <a href="/projects/ember-gs/">Write-up with charts</a>
               <a href="https://github.com/Keen2640/ember-gs">Code</a>
             </p>
           </div>
-        </article>
-
-        <article class="project">
-          <figure>
-            <table>
-              <caption>Qwen2.5-0.5B on one CPU thread</caption>
-              <thead>
-                <tr><th scope="col">Weights</th><th scope="col">Size</th><th scope="col">Tokens/s</th><th scope="col">Perplexity</th></tr>
-              </thead>
-              <tbody>
-                <tr><th scope="row">32-bit</th><td>1,885 MiB</td><td>5.0</td><td>37.2</td></tr>
-                <tr><th scope="row">8-bit</th><td>501 MiB</td><td>12.3</td><td>37.3</td></tr>
-                <tr><th scope="row">4-bit</th><td>265 MiB</td><td>14.7</td><td>44.4</td></tr>
-              </tbody>
-            </table>
-          </figure>
-          <div class="text">
-            <h3>llm-engine</h3>
-            <p class="when">C++17, Dec 2026 to now</p>
-            <p>
-              Runs a small open language model on the CPU with no ML frameworks: file loading, tokenizer, matrix math,
-              KV cache and text generation. On five test prompts, all 24 layers match a separate reference
-              implementation and every generated token is the same.
-            </p>
-            <p>
-              I wrote AVX2 and NEON versions of the matrix code, then added 8-bit and 4-bit weights. The 8-bit version
-              loses almost nothing in quality, while the 4-bit one is smaller but clearly worse. Next is a benchmark
-              against llama.cpp.
-            </p>
-            <p class="links"><a href="https://github.com/Keen2640/llm-engine">Code</a></p>
+          <div class="night">
+            <fieldset>
+              <legend>When does everyone charge?</legend>
+              <label><input type="radio" name="plan" value="plug" /><span>When they get home</span></label>
+              <label><input type="radio" name="plan" value="timer" /><span>On an 11 pm timer</span></label>
+              <label><input type="radio" name="plan" value="alone" checked /><span>Each finds the cheapest hours</span></label>
+              <label><input type="radio" name="plan" value="together" /><span>They coordinate</span></label>
+            </fieldset>
+            <svg id="night" viewBox="0 0 720 400" role="img"></svg>
+            <p class="small"><span id="night-note" aria-live="polite"></span> Load in gigawatts, simulated on real prices for August 12, 2025.</p>
           </div>
-        </article>
-
-        <div class="pair">
-          <article>
-            <h3>JobFit</h3>
-            <p class="when">Python and PostgreSQL, Oct 2026</p>
-            <p>
-              Sorts LinkedIn job postings into 16 skill categories and matches a resume to postings. I trained it on
-              40,914 labelled postings. XGBoost reached 87% accuracy, against 86% for logistic regression. Adding an
-              index took the main database query from 24.4 ms to 7.2 ms.
-            </p>
-            <p class="links"><a href="https://github.com/Keen2640/jobfit">Code</a></p>
-          </article>
-          <article>
-            <h3>AIOS</h3>
-            <p class="when">Python, Jun to Aug 2026</p>
-            <p>
-              A command-line assistant for the Mac. You type a request, Gemini turns it into an action such as running
-              Python or opening an app, and the program checks that action before doing anything. If it's risky, you see
-              exactly what will run and have to approve it.
-            </p>
-            <p class="links"><a href="https://github.com/Keen2640/AIOS">Code</a></p>
-          </article>
         </div>
       </section>
 
-      <section id="experience">
-        <h2>Experience</h2>
-        <dl class="rows">
-          <dt>Aug 2026 to now</dt>
-          <dd>
-            <h3>Computer Vision Lead, NextRun</h3>
-            <p class="when">AIS club at UT Dallas</p>
-            <ul>
-              <li>Lead the student team building the computer vision pipeline in PyTorch and OpenCV.</li>
-              <li>Connected the team's three models to the app, which has player profiles, leaderboards and challenges.</li>
-            </ul>
-          </dd>
-          <dt>Aug 2026 to now</dt>
-          <dd>
-            <h3>Lead Software Developer</h3>
-            <p class="when">EPICS at UT Dallas</p>
-            <ul>
-              <li>Shipped a React Native, Node.js and Firebase app for projects, tasks and attendance. 50 people moved to it from spreadsheets.</li>
-              <li>Merged four separate workflows into one dashboard, with role-based access and a record of everyone's hours.</li>
-              <li>Now looking into how to match people to teams by skill.</li>
-            </ul>
-          </dd>
-          <dt>May to Aug 2024</dt>
-          <dd>
-            <h3>Software Development Intern</h3>
-            <p class="when">Aristo AI, remote</p>
-            <ul>
-              <li>Built responsive front-end features in HTML, CSS and JavaScript for an AI art-generation platform with outside customers.</li>
-              <li>Tracked a mobile layout bug down to one CSS margin, and wrote a 3-page product spec and a bug-report template.</li>
-            </ul>
-          </dd>
-          <dt>Graduating May 2028</dt>
-          <dd>
-            <h3>B.S. Computer Science</h3>
-            <p class="when">The University of Texas at Dallas</p>
-            <p>
-              Classes: machine learning, probability and statistics, linear algebra, data structures and algorithms,
-              discrete math.
-            </p>
-          </dd>
-        </dl>
+      <section class="llm">
+        <h2>llm-engine</h2>
+        <div class="split left">
+        <div class="squares">
+          <figure style="--s: 43.4"><i></i><figcaption><b>1,885 MiB</b> 32-bit<br />5.0 tokens/s</figcaption></figure>
+          <figure style="--s: 22.4"><i></i><figcaption><b>501 MiB</b> 8-bit<br />12.3 tokens/s</figcaption></figure>
+          <figure style="--s: 16.3"><i></i><figcaption><b>265 MiB</b> 4-bit<br />14.7 tokens/s</figcaption></figure>
+        </div>
+        <div class="words">
+          <p class="lead">The same language model three times, with the squares drawn to scale.</p>
+          <p>
+            I'm writing an engine that runs a small open model (Qwen2.5-0.5B) on the CPU in C++17, with no ML frameworks:
+            file loading, tokenizer, matrix math, KV cache and text generation. On five test prompts, all 24 layers match
+            a separate reference implementation and every generated token is the same.
+          </p>
+          <p>
+            Storing the weights in 8 bits loses almost nothing: perplexity goes from 37.2 to 37.3. At 4 bits it's 44.4,
+            which is clearly worse. Speeds are for one CPU thread. Next is a benchmark against llama.cpp.
+          </p>
+          <p class="links"><a href="https://github.com/Keen2640/llm-engine">Code</a></p>
+        </div>
+        </div>
       </section>
 
-      <section id="skills">
-        <h2>Skills</h2>
-        <dl class="rows tight">
-          <dt>Languages</dt>
-          <dd>Python, SQL, TypeScript, JavaScript, C/C++, Java</dd>
-          <dt>Machine learning</dt>
-          <dd>PyTorch, TensorFlow and TFLite, scikit-learn, XGBoost, OpenCV</dd>
-          <dt>Everything else</dt>
-          <dd>FastAPI, React Native, Node.js, Firebase, PostgreSQL, Docker, AWS, Git, Linux</dd>
-        </dl>
-      </section>
+      <div class="two">
+        <section class="jobfit">
+          <h2>JobFit</h2>
+          <p>
+            Sorts LinkedIn job postings into 16 skill categories and matches a resume to them. XGBoost reached 87% accuracy
+            on 40,914 labelled postings, against 86% for logistic regression.
+          </p>
+          <h3>Main database query, after adding one index</h3>
+          <ul class="bars plain">
+            <li><span>Before</span><i style="--v: 100%"></i><b>24.4 ms</b></li>
+            <li><span>After</span><i style="--v: 29.5%"></i><b>7.2 ms</b></li>
+          </ul>
+          <p class="links"><a href="https://github.com/Keen2640/jobfit">Code</a></p>
+        </section>
+        <section class="aios">
+          <h2>AIOS</h2>
+          <p>
+            A command-line assistant for the Mac. You type a request, and Gemini turns it into an action such as running
+            Python or opening an app.
+          </p>
+          <p>
+            The program checks every action before running it. If it's risky, you see exactly what will run and have to
+            approve it.
+          </p>
+          <p class="links"><a href="https://github.com/Keen2640/AIOS">Code</a></p>
+        </section>
+      </div>
     </main>
 
+    <section class="jobs" id="experience">
+      <h2>Experience</h2>
+      <article>
+        <p class="when">Aug 2026 to now</p>
+        <h3>Computer Vision Lead, NextRun</h3>
+        <div>
+          <p class="where">AIS club at UT Dallas</p>
+          <p>I lead the student team building the computer vision pipeline in PyTorch and OpenCV, and connected its three models to the app.</p>
+        </div>
+      </article>
+      <article>
+        <p class="when">Aug 2026 to now</p>
+        <h3>Lead Software Developer</h3>
+        <div>
+          <p class="where">EPICS at UT Dallas</p>
+          <p>We shipped a React Native, Node.js and Firebase app for projects, tasks and attendance, and 50 people moved to it from spreadsheets. It put four separate workflows into one dashboard.</p>
+        </div>
+      </article>
+      <article>
+        <p class="when">May to Aug 2024</p>
+        <h3>Software Development Intern</h3>
+        <div>
+          <p class="where">Aristo AI, remote</p>
+          <p>I built responsive front-end features for an AI art-generation platform, tracked a mobile layout bug down to one CSS margin, and wrote a 3-page product spec.</p>
+        </div>
+      </article>
+      <article>
+        <p class="when">Graduating May 2028</p>
+        <h3>B.S. Computer Science</h3>
+        <div>
+          <p class="where">The University of Texas at Dallas</p>
+          <p>Machine learning, probability and statistics, linear algebra, data structures and algorithms, discrete math.</p>
+        </div>
+      </article>
+      <article id="skills">
+        <p class="when">What I use</p>
+        <h3>Skills</h3>
+        <div>
+          <p>Python, SQL, TypeScript, JavaScript, C/C++, Java</p>
+          <p>PyTorch, TensorFlow and TFLite, scikit-learn, XGBoost, OpenCV</p>
+          <p>FastAPI, React Native, Node.js, Firebase, PostgreSQL, Docker, AWS, Git, Linux</p>
+        </div>
+      </article>
+    </section>
+
     <footer id="contact">
-      <p>
-        Message me on <a href="https://www.linkedin.com/in/aniketh-sriramoju-75b46528b">LinkedIn</a>, look through my code on
-        <a href="https://github.com/Keen2640">GitHub</a>, or download my
-        <a href="/Aniketh_Sriramoju_Resume.pdf" download>resume (PDF)</a>. I'm in Richardson, Texas.
+      <h2>Say hi</h2>
+      <p>I'm in Richardson, Texas, and LinkedIn is the fastest way to reach me.</p>
+      <p class="links">
+        <a href="https://www.linkedin.com/in/aniketh-sriramoju-75b46528b">LinkedIn</a>
+        <a href="https://github.com/Keen2640">GitHub</a>
+        <a href="/Aniketh_Sriramoju_Resume.pdf" download>Resume (PDF)</a>
       </p>
     </footer>
+    <!-- scripts: knot.js chart.js -->
   </body>
 </html>
