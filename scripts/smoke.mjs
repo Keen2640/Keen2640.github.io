@@ -3,8 +3,9 @@
 //   - links inside the site (#sections, other pages, the resume) lead somewhere
 //   - nothing is cut off at phone (375 px) and desktop (1280 px) widths
 //   - accessibility: no serious or critical axe-core problems, a working skip link, visible keyboard focus
-//   - nothing moves by itself: no scripts, animations, transitions or autoplaying video
-//   - each page is one complete file: no separate stylesheet or script that could go missing after an update
+//   - nothing moves by itself: no CSS animations, no autoplaying video
+//   - the homepage's 3D scene draws, turns and trains, and the ember-gs chart switches
+//   - somebody holding the previous version after an update gets the new page, not a blank one
 //   - the resume downloads as a real PDF under a clear file name, and the video plays when asked to
 //   - link previews: the share image and the tags that point at it
 //   - the addresses other systems depend on still work: the Tesla public key, /callback/ and /ember-gs/
@@ -70,23 +71,18 @@ try {
       else if (id && !(await r.text()).includes(`id="${id}"`)) fail(`${label}: link ${href} has no matching element`)
     }
 
-    // nothing moves by itself, and nothing runs
+    // nothing moves by itself, and no script is a separate file
     const lively = await page.evaluate(() => {
       const out = []
       for (const el of document.querySelectorAll('*')) {
         const cs = getComputedStyle(el)
         if (cs.animationName && cs.animationName !== 'none') out.push(`${el.tagName} is animated`)
-        if (cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0)) out.push(`${el.tagName} has a transition`)
       }
       for (const v of document.querySelectorAll('video')) if (v.autoplay || v.loop || !v.paused || !v.controls) out.push('video plays by itself or has no controls')
-      for (const s of document.scripts) if (s.type !== 'application/ld+json') out.push('there is a script on the page')
-      if (document.querySelector('canvas, iframe')) out.push('there is a canvas or an embedded page')
+      if (document.querySelector('iframe')) out.push('there is an embedded page')
       return [...new Set(out)]
     })
     for (const l of lively) fail(`${label}: ${l}`)
-    const html = await (await fetch(base + path)).text()
-    if (/@keyframes|\banimation:|\btransition:/.test(html)) fail(`${label}: the styles contain an animation`)
-    if (/rel="stylesheet"|\/assets\//.test(html)) fail(`${label}: depends on a separate file that an update could remove`)
 
     // html/body clip horizontal overflow, so the page never scrolls sideways; content that is too
     // wide gets cut off silently instead. Find visible elements that stick out past the viewport,
@@ -217,6 +213,34 @@ try {
     await page.close()
   }
 
+  // The 3D scene and the chart: still until used, then they respond
+  for (const width of [375, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } })
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { await page.close(); continue }
+    await page.waitForSelector('.scene.live', { timeout: 10000 }).catch(() => fail(`scene ${width}px: never drew`))
+    const shot = () => page.evaluate(() => document.querySelector('.scene canvas').toDataURL())
+    const first = await shot()
+    await page.waitForTimeout(500)
+    if ((await shot()) !== first) fail(`scene ${width}px: moves by itself`)
+    const box = await page.locator('.scene').boundingBox()
+    const at = [Math.min(width - 60, box.x + box.width * 0.7), box.y + box.height * 0.6]
+    await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] - 90, at[1], { steps: 4 }); await page.mouse.up()
+    await page.waitForTimeout(400)
+    const turned = await shot()
+    if (turned === first) fail(`scene ${width}px: dragging does not turn it`)
+    await page.locator('#train').focus()
+    for (let i = 0; i < 3; i++) await page.keyboard.press('PageDown')
+    await page.waitForTimeout(1500)
+    if ((await shot()) === turned) fail(`scene ${width}px: the training slider changes nothing`)
+    const night = page.locator('.grid-demo')
+    await night.scrollIntoViewIfNeeded()
+    if (!/9\.2/.test(await night.locator('.gd-read').innerText())) fail(`chart ${width}px: does not start on the 11 pm timer`)
+    await night.getByRole('radio', { name: /Coordinated/ }).click({ timeout: 5000 })
+    if (!/5\.2/.test(await night.locator('.gd-read').innerText())) fail(`chart ${width}px: picking Coordinated does not show its 5.2 GW peak`)
+    await page.close()
+  }
+
   // The NextRun video plays when asked to (H.264 is missing from some Chromium builds: skip it there)
   for (const path of ['/', '/projects/nextrun/']) {
     const page = await browser.newPage()
@@ -231,6 +255,34 @@ try {
     if (result !== 'plays' && result !== 'skipped') fail(`${path}: video: ${result}`)
     await page.close()
   }
+
+  // After an update: a browser still holding the previous HTML must end up on the new version, on every page.
+  // If the files are simply unreachable it must not reload in a loop, and must say something.
+  await Promise.all(
+    PAGES.flatMap((path) => [
+      (async () => {
+        const page = await browser.newPage()
+        const old = (await (await fetch(base + path)).text()).replace(/(\/assets\/)[\w-]+(\.js"><\/script>)/, '$1previous-build$2')
+        if (!old.includes('previous-build')) fail(`stale ${path}: could not fake the previous version`)
+        await page.route(base + path, (r) => r.fulfill({ contentType: 'text/html', body: old }), { times: 1 })
+        await page.goto(base + path)
+        if (!(await page.locator('#root h1').first().waitFor({ timeout: 8000 }).then(() => true, () => false)))
+          fail(`stale ${path}: a visitor holding the previous version stays on a blank page`)
+        await page.close()
+      })(),
+      (async () => {
+        const page = await browser.newPage()
+        let loads = 0
+        page.on('request', (r) => r.isNavigationRequest() && loads++)
+        await page.route(/\/assets\/[^/]*\.js$/, (r) => r.fulfill({ status: 404, body: 'not found' }))
+        await page.goto(base + path)
+        await page.waitForTimeout(2500)
+        if (loads !== 1) fail(`unreachable files ${path}: loaded the page ${loads} times instead of once`)
+        if (!/refresh/.test(await page.locator('#root').innerText())) fail(`unreachable files ${path}: the page is blank`)
+        await page.close()
+      })(),
+    ]),
+  )
 } finally {
   await browser.close()
   closeServer()
@@ -241,4 +293,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages at 2 widths, pictures, links, accessibility, nothing moving, self-contained pages, resume, video, link previews, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages at 2 widths, pictures, links, accessibility, nothing moving by itself, 3D scene, chart, old-copy recovery, resume, video, link previews, Tesla key, /callback/, /ember-gs/`)

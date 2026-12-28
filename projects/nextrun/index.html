@@ -2,120 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NextRun | Aniketh Sriramoju</title>
-    <meta name="description" content="NextRun turns phone video of a pickup basketball game into a box score. How it works, what I built, and how well it does on 543 labelled clips." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Box scores from a phone · NextRun case study · Aniketh Sriramoju</title>
+    <meta name="description" content="NextRun turns phone video of a pickup basketball game into a box score with three YOLO26 models; 95% of shots caught on 543 labelled clips." />
+    <meta name="theme-color" content="#0a0e1a" />
     <link rel="canonical" href="https://keen2640.github.io/projects/nextrun/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://keen2640.github.io/projects/nextrun/" />
-    <meta property="og:title" content="NextRun" />
-    <meta property="og:description" content="NextRun turns phone video of a pickup basketball game into a box score. How it works, what I built, and how well it does on 543 labelled clips." />
+    <meta property="og:title" content="Box scores from a phone: NextRun" />
+    <meta property="og:description" content="Basketball computer vision: player, ball and court models turned into per-player stats, measured on held-out test sets." />
     <meta property="og:image" content="https://keen2640.github.io/og-card.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Aniketh Sriramoju, computer science at UT Dallas, next to a frame of NextRun tracking players in a pickup basketball game" />
+    <meta property="og:image:alt" content="Aniketh Sriramoju, CS at UT Dallas, next to a basketball court drawn like a computer-vision overlay with tracked players, the ball and the rim" />
     <meta property="og:site_name" content="Aniketh Sriramoju" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://keen2640.github.io/og-card.png" />
   </head>
   <body>
-    <a class="skip" href="#content">Skip to the write-up</a>
-    <main class="article" id="content">
-      <header>
-        <a href="/">Aniketh Sriramoju</a>
-        <h1>NextRun</h1>
-        <p class="when">With the AIS club at UT Dallas, Aug 2026 to now. <a href="https://github.com/aisutd/nextrun">Code on GitHub</a></p>
-      </header>
-
-      <p>
-        NextRun takes phone video of a pickup basketball game and works out the box score: shots, makes, threes, assists
-        and rebounds for each player.
-      </p>
-
-      <figure>
-        <video controls muted playsinline preload="none" width="880" height="494" poster="/projects/nextrun/nextrun-game-poster.jpg" aria-label="NextRun running on an outdoor pickup game, with players, ball and court tracked">
-          <source src="/projects/nextrun/nextrun-game.mp4" type="video/mp4" />
-        </video>
-        <figcaption>Real output on a pickup game.</figcaption>
-      </figure>
-
-      <section>
-        <h2>How it works</h2>
-        <p>
-          Every frame goes through three YOLO26 models. One finds the players, one finds the ball and rim, and one finds 24
-          known points on the court. A tracker links the players from frame to frame. The court points let us place
-          everyone on a flat map of the floor, so we know who is behind the three-point line. The last step reads the
-          tracks and decides what happened: a shot, a make, an assist, a rebound, and whose it was.
-        </p>
-      </section>
-
-      <section>
-        <h2>What I worked on</h2>
-        <ul>
-          <li>
-            Connecting the team's three models to a React Native app through a FastAPI backend. The app also has player
-            profiles, leaderboards and challenges.
-          </li>
-          <li>
-            Stopping one player from being counted as several. When someone steps behind another player or leaves the
-            frame, the tracker can lose them and start over with a new ID. I added a re-identification model (OSNet) that
-            checks whether two tracks separated by a short gap are the same person before joining them.
-          </li>
-          <li>Live detection in the app, which follows the ball through a shot and counts baskets.</li>
-        </ul>
-      </section>
-
-      <section>
-        <h2>How well it works</h2>
-        <p>
-          We score the whole pipeline on 543 labelled NBA clips. For each kind of event, the question is whether it
-          happened in the clip and whether the pipeline said so. Shots and makes are in good shape. Assists are not, and
-          offensive rebounds only got better at avoiding false alarms.
-        </p>
-        <div class="scroll" role="region" tabindex="0" aria-label="Clips where the pipeline found the event">
-          <table>
-            <caption>Clips where the pipeline found the event</caption>
-            <thead>
-              <tr><th scope="col">Event</th><th scope="col">Clips that have one</th><th scope="col">Found, first version</th><th scope="col">Found now</th><th scope="col">False alarms</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Shots</th><td>543</td><td>467 (86%)</td><td>517 (95%)</td><td>none possible</td></tr>
-              <tr><th scope="row">Made shots</th><td>259</td><td>135 (52%)</td><td>212 (82%)</td><td>74, now 44</td></tr>
-              <tr><th scope="row">3-point attempts</th><td>151</td><td>31 (21%)</td><td>88 (58%)</td><td>34, now 33</td></tr>
-              <tr><th scope="row">Made 3s</th><td>49</td><td>10 (20%)</td><td>28 (57%)</td><td>10, now 17</td></tr>
-              <tr><th scope="row">Assists</th><td>153</td><td>25 (16%)</td><td>45 (29%)</td><td>41, now 32</td></tr>
-              <tr><th scope="row">Offensive rebounds</th><td>100</td><td>55 (55%)</td><td>54 (54%)</td><td>156, now 95</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          Every one of these clips has at least one shot in it, so a false alarm on shots can't happen in this test. The
-          total points come out exactly right in 79% of clips.
-        </p>
-        <div class="scroll" role="region" tabindex="0" aria-label="Other measurements">
-          <table>
-            <caption>Other measurements</caption>
-            <thead>
-              <tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">Tested on</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Ball found, original model (YOLOv8n)</th><td>49%</td><td>8 test sets, 1,035 images</td></tr>
-              <tr><th scope="row">Ball found, current model (YOLO26l)</th><td>93%</td><td>the same images</td></tr>
-              <tr><th scope="row">Typical court position error</th><td>0.3 ft, with 99% of frames usable</td><td>159 real frames</td></tr>
-              <tr><th scope="row">Separate IDs given to 150 players, first tracker</th><td>2,045</td><td>SportsMOT basketball validation set</td></tr>
-              <tr><th scope="row">Separate IDs given to 150 players, current tracker</th><td>434</td><td>the same videos</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          The evaluation files are in the <a href="https://github.com/aisutd/nextrun">NextRun repo</a> under
-          <code>backend/eval</code>.
-        </p>
-      </section>
-
-      <p style="margin-top: 48px"><a href="/#work">Back to all projects</a></p>
-      <p>&nbsp;</p>
-    </main>
+    <div id="root" data-page="nextrun"></div>
+    <noscript>NextRun case study: basketball computer vision. Code: github.com/aisutd/nextrun</noscript>
+    <script type="module" src="/src/case/main.tsx"></script>
   </body>
 </html>

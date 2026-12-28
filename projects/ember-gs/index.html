@@ -2,161 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ember-gs | Aniketh Sriramoju</title>
-    <meta name="description" content="A simulation of one million electric cars charging on real Texas nights, and a way of coordinating them that cuts the peak by 45%." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>A million EVs, one grid · ember-gs case study · Aniketh Sriramoju</title>
+    <meta name="description" content="Simulating one million EVs on real Texas grid nights: how uncoordinated smart charging creates new peaks, and how decentralized coordination cut peak EV load 45% across 2025." />
+    <meta name="theme-color" content="#0a0e1a" />
     <link rel="canonical" href="https://keen2640.github.io/projects/ember-gs/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="article" />
     <meta property="og:url" content="https://keen2640.github.io/projects/ember-gs/" />
-    <meta property="og:title" content="ember-gs" />
-    <meta property="og:description" content="A simulation of one million electric cars charging on real Texas nights, and a way of coordinating them that cuts the peak by 45%." />
+    <meta property="og:title" content="A million EVs, one grid: the herding problem" />
+    <meta property="og:description" content="Decentralized EV charging coordination on real ERCOT data: 45% lower peak EV load across 2025, and a replay of the September 2023 grid emergency." />
     <meta property="og:image" content="https://keen2640.github.io/og-card.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Aniketh Sriramoju, computer science at UT Dallas, next to a frame of NextRun tracking players in a pickup basketball game" />
+    <meta property="og:image:alt" content="Aniketh Sriramoju, CS at UT Dallas, next to a basketball court drawn like a computer-vision overlay with tracked players, the ball and the rim" />
     <meta property="og:site_name" content="Aniketh Sriramoju" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://keen2640.github.io/og-card.png" />
   </head>
   <body>
-    <a class="skip" href="#content">Skip to the write-up</a>
-    <main class="article" id="content">
-      <header>
-        <a href="/">Aniketh Sriramoju</a>
-        <h1>ember-gs: what happens when a million EVs charge at once</h1>
-        <p class="when">Python, Nov 2026 to now. <a href="https://github.com/Keen2640/ember-gs">Code on GitHub</a></p>
-      </header>
-
-      <p>
-        Charging an electric car when power is cheap saves its owner money. But if a million cars all pick the same cheap
-        hours, they create a new spike on the grid. I simulated a million EVs on real Texas nights and compared four ways
-        of charging them.
-      </p>
-
-      <section>
-        <h2>The problem</h2>
-        <p>
-          Texas runs its own grid, and wholesale prices can go from below zero to thousands of dollars per megawatt-hour in
-          a day. Most EVs start charging when they're plugged in, which is right at the evening peak. Moving that to
-          cheaper hours helps, but if every car uses the same timer or follows the same prices, they all switch on within
-          the same 15 minutes.
-        </p>
-        <figure>
-          <a class="chart" style="display: block" href="/projects/ember-gs/fleet_night.svg"><img class="framed" src="/projects/ember-gs/fleet_night.svg" width="860" height="440" loading="lazy" alt="Line chart of EV charging load on the night of August 12, 2025. The shared 11 pm timer peaks at 9.2 gigawatts, each car optimizing alone at 9.1, coordinated charging at 5.2 and charging on plug-in at 5.0." /></a>
-          <figcaption>One real night, August 12, 2025. Every car is full by morning in all four cases.</figcaption>
-        </figure>
-      </section>
-
-      <section>
-        <h2>A full year</h2>
-        <p>
-          One night could be luck, so I ran 364 nights of 2025. Each simulated car has its own
-          plug-in time, departure time, charger and amount of energy to add.
-        </p>
-        <p>
-          The coordinated version uses a published method (Gan, Topcu and Low, 2013). A coordinator sends out a price that
-          goes up as more cars choose the same time, each car re-plans, and that repeats until it settles. Cars only share
-          how much they plan to charge, never where they are or when they leave. I estimated how strongly prices react from
-          2024 data, so nothing was tuned on the year I tested.
-        </p>
-        <div class="scroll" role="region" tabindex="0" aria-label="Averages per night in 2025, one million EVs">
-          <table>
-            <caption>Averages per night in 2025, one million EVs</caption>
-            <thead>
-              <tr><th scope="col">Strategy</th><th scope="col">Peak EV load</th><th scope="col">Biggest 15-minute jump</th><th scope="col">Added to the evening peak</th><th scope="col">Cost (¢/kWh)</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Charge on plug-in</th><td>5.02 GW</td><td>0.55 GW</td><td>3.00 GW</td><td>5.38</td></tr>
-              <tr><th scope="row">Shared 11 pm timer</th><td>9.16 GW</td><td>8.94 GW</td><td>0.89 GW</td><td>3.51</td></tr>
-              <tr><th scope="row">Each car optimizes alone</th><td>8.92 GW</td><td>6.40 GW</td><td>0.66 GW</td><td>3.23</td></tr>
-              <tr><th scope="row">Coordinated</th><td>4.93 GW</td><td>2.67 GW</td><td>0.49 GW</td><td>3.04</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          Compared with each car optimizing alone, coordination cut the peak by 45% and the biggest jump by 58%. It had the
-          lower peak on every one of the 364 nights, and it was the cheapest of the four.
-        </p>
-      </section>
-
-      <section>
-        <h2>Replaying the September 2023 emergency</h2>
-        <p>
-          On September 6, 2023, at about 7:25 pm, <a href="https://www.ercot.com/news/release/2023-09-06-ercot-has-initiated">ERCOT declared an energy emergency</a>
-          with about 2.4 GW of reserves left. The trouble came as solar faded while demand stayed high. So I ranked
-          evenings by demand minus solar and wind, and September 6 came out as the second most stressed evening of 2023.
-        </p>
-        <p>
-          In that hour, a million EVs charging on plug-in would have added about 4.7 GW, roughly twice the reserves ERCOT
-          had. Coordinated charging would have added 0.07 GW.
-        </p>
-        <figure>
-          <a class="chart" style="display: block" href="/projects/ember-gs/fleet_2023-09-06.svg"><img class="framed" src="/projects/ember-gs/fleet_2023-09-06.svg" width="860" height="440" loading="lazy" alt="Line chart of EV charging load on the night of September 6, 2023. Charging on plug-in peaks around 7:30 pm at 5.0 gigawatts; the timer and each-car-alone strategies reach about 9.2 later at night; coordinated charging peaks at 3.9." /></a>
-          <figcaption>The night of September 6, 2023, replayed with a million EVs.</figcaption>
-        </figure>
-        <div class="scroll" role="region" tabindex="0" aria-label="The five most stressed evenings of summer 2023, one million EVs">
-          <table>
-            <caption>The five most stressed evenings of summer 2023, one million EVs</caption>
-            <thead>
-              <tr><th scope="col">Evening</th><th scope="col">Demand minus solar and wind</th><th scope="col">EV load, plug-in</th><th scope="col">EV load, coordinated</th><th scope="col">¢/kWh, plug-in</th><th scope="col">¢/kWh, coordinated</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Aug 25</th><td>70.4 GW</td><td>4.68 GW</td><td>0.07 GW</td><td>211</td><td>6.4</td></tr>
-              <tr><th scope="row">Sep 6</th><td>70.2 GW</td><td>4.71 GW</td><td>0.07 GW</td><td>204</td><td>5.8</td></tr>
-              <tr><th scope="row">Aug 17</th><td>69.9 GW</td><td>4.71 GW</td><td>0.06 GW</td><td>253</td><td>6.8</td></tr>
-              <tr><th scope="row">Sep 7</th><td>69.2 GW</td><td>4.72 GW</td><td>0.07 GW</td><td>129</td><td>4.0</td></tr>
-              <tr><th scope="row">Aug 24</th><td>69.1 GW</td><td>4.72 GW</td><td>0.07 GW</td><td>121</td><td>5.1</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          This is a what-if. Texas had far fewer EVs in 2023, and the replay adds their load on top of what happened
-          without changing how the power plants would have responded. The demand data is hourly, and all five evenings
-          peaked in the 7 to 8 pm hour.
-        </p>
-      </section>
-
-      <section>
-        <h2>Just one car</h2>
-        <p>
-          Before the million cars, I worked on one: a full year of 15-minute Dallas prices, training on 2024 and testing
-          once on 2025. Following the day-ahead market prices beat a fixed off-peak schedule by 8.5%. My own forecasting
-          model added 0.2 points on top. By the evening, the market has already priced in most of what you could predict,
-          which is why I moved on to the fleet problem.
-        </p>
-        <div class="scroll" role="region" tabindex="0" aria-label="One car in Dallas, 2025, 30 kWh a night at wholesale prices">
-          <table>
-            <caption>One car in Dallas, 2025, 30 kWh a night at wholesale prices</caption>
-            <thead>
-              <tr><th scope="col">Strategy</th><th scope="col">Cost for the year</th><th scope="col">Compared with off-peak</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Charge on plug-in</th><td>$701.87</td><td>110% more</td></tr>
-              <tr><th scope="row">Fixed off-peak (11 pm)</th><td>$334.72</td><td></td></tr>
-              <tr><th scope="row">Day-ahead market prices</th><td>$306.17</td><td>8.5% less</td></tr>
-              <tr><th scope="row">My forecast (gradient boosting)</th><td>$305.69</td><td>8.7% less</td></tr>
-              <tr><th scope="row">Knowing the prices in advance</th><td>$272.55</td><td>18.6% less</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section>
-        <h2>How it's built</h2>
-        <p>
-          It's Python with NumPy and scikit-learn, using ERCOT prices and EIA data for demand, solar and wind. The same
-          repo has the Tesla integration, which can only send charging commands and doesn't send anything unless you turn
-          that on, and a satellite ground-station decoder.
-        </p>
-        <p>
-          The full method and the results for every night are in
-          <a href="https://github.com/Keen2640/ember-gs/blob/main/docs/FLEET.md">docs/FLEET.md</a>.
-        </p>
-      </section>
-
-      <p style="margin-top: 48px"><a href="/#work">Back to all projects</a></p>
-      <p>&nbsp;</p>
-    </main>
+    <div id="root" data-page="ember-gs"></div>
+    <noscript>ember-gs case study: one million EVs on real Texas grid nights. Code: github.com/Keen2640/ember-gs</noscript>
+    <script type="module" src="/src/case/main.tsx"></script>
   </body>
 </html>
