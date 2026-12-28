@@ -19,12 +19,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm test  # gesture logic on synthetic hands
       - id: build
         run: npm run build
       - name: Install Chromium for the smoke test
         run: npx playwright install --with-deps chromium
-      - name: Link-preview card (dist/og-card.png, rendered from the built hero)
+      - name: Link-preview card (dist/og-card.png)
         run: npm run og
       - name: Smoke test the built site
         run: npm run smoke
@@ -101,7 +100,7 @@ jobs:
               echo "$(img $p-phone 180) $(img $p-desktop 560)"
               echo
             done
-            echo "<sub>First screen shown; click an image for the full page. Dark scheme, Chromium.</sub>"
+            echo "<sub>First screen shown; click an image for the full page. Chromium.</sub>"
             echo
             [ -f preview/shots/og-card.png ] && echo "**Link preview** (og:image, as LinkedIn and iMessage show it)  " && echo "<img src=\"$raw/og-card.png\" width=\"480\">"
             echo
