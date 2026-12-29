@@ -18,7 +18,8 @@ next one too. Add new ideas at the bottom of the right list.
 - **No new personal details.** `profile.email` stays `null` until Aniketh sets it.
 - `npm run build` and `npm run lint` must pass. Check the page at phone width
   (375 px) and desktop width, in light and dark, before opening the PR.
-- Nothing moves by itself: no scroll reveals, count-ups, looping video or pulsing dots. Things may move when a visitor drags or clicks.
+- Nothing moves by itself: no scroll reveals, count-ups, looping video or pulsing dots. The page may move in answer to the visitor
+  (scrolling, dragging, clicking), like the name going into the top bar and the stacking panels in `src/motion.ts`. Pictures stay still.
 - Keep the deploy workflow working; don't add services that need secrets.
 - **Keep the look the owner likes**: the dark navy theme, the layout and the demos stay.
   The owner rejected a plain redesign twice and also rejected the self-playing

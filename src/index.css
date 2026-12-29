@@ -29,9 +29,13 @@
 
 html {
   overflow-x: clip;
-  scroll-behavior: smooth;
   scroll-padding-top: 84px;
   -webkit-text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -43,7 +47,7 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  overflow-x: clip; /* not hidden: that would stop position: sticky from working */
 }
 
 /* faint grain + grid so the dark isn't flat */
@@ -112,7 +116,7 @@ a {
 }
 .nav.is-scrolled,
 .nav.is-open {
-  background: rgba(8, 9, 11, 0.72);
+  background: rgba(10, 14, 26, 0.9);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-bottom-color: var(--line);
@@ -147,9 +151,24 @@ a {
   box-shadow: 0 0 0 1px rgba(91, 140, 255, 0.4), 0 6px 20px -6px rgba(91, 140, 255, 0.6);
 }
 .brand-name {
-  font-size: 15px;
+  display: flex;
+  gap: 0.3em;
+  font-family: var(--display);
+  font-weight: 650;
+  font-size: 18px;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+.brand-word {
+  display: inline-block;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+.brand:focus-visible .brand-word {
+  opacity: 1 !important; /* the ring never sits around an empty space */
 }
 .nav-menu {
+  position: relative;
   margin-left: auto;
 }
 .nav-links {
@@ -182,8 +201,8 @@ a {
 /* the active-section pill glides between links as you scroll */
 .nav-pill {
   position: absolute;
-  inset: 0;
-  z-index: -1;
+  inset: 0 auto 0 0;
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.1, 1), width 0.45s cubic-bezier(0.3, 0.7, 0.1, 1), opacity 0.25s;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 0 0 1px rgba(143, 176, 255, 0.18);
@@ -251,7 +270,7 @@ a {
     right: 0;
     height: calc(100vh - 68px);
     height: calc(100dvh - 68px);
-    background: rgba(8, 9, 11, 0.97);
+    background: var(--bg);
     padding: 24px var(--pad);
     opacity: 0;
     pointer-events: none;
@@ -377,7 +396,9 @@ a:hover .arrow {
   padding-bottom: 0.16em;
   margin-bottom: -0.16em;
 }
-.hero-name .line:last-child .line-in {
+.hero-name .line:last-child .line-in,
+.name-rail:last-child .line-in,
+.brand-word:last-child {
   color: transparent;
   -webkit-text-stroke: 1.5px rgba(233, 237, 243, 0.7);
   background: linear-gradient(90deg, var(--accent-2), var(--accent));
@@ -544,7 +565,7 @@ a:hover .arrow {
 .measure-card:hover {
   border-color: rgba(91, 140, 255, 0.45);
 }
-/* a small ruler: its ticks fill in left to right when the strip scrolls into view */
+/* a small ruler */
 .ruler {
   display: flex;
   align-items: flex-end;
@@ -1576,7 +1597,7 @@ a:hover .arrow {
   font-variant-numeric: tabular-nums;
 }
 
-/* experience: a line that draws as you scroll, with a dot per role */
+/* experience: a line that follows how far you've read, with a dot per role */
 .timeline {
   padding-left: 28px;
 }
@@ -1793,10 +1814,126 @@ a:hover .arrow {
   grid-column: 1 / -1;
 }
 
-/* Smooth cross-page transitions between the homepage and the case studies
-   (View Transitions API; browsers without it just navigate normally). */
+/* ---------- movement (src/motion.ts) ----------
+   Only in answer to the visitor: scrolling, pointing or clicking. */
 
-/* ---------- the 30-second version (story-style tour) ---------- */
+/* the name on its way from the top of the page to the bar */
+.name-rail {
+  position: absolute;
+  bottom: 0;
+  z-index: 51;
+  pointer-events: none;
+}
+.name-rail .line-in {
+  position: sticky;
+  display: block;
+  width: max-content;
+  padding-bottom: 0.16em;
+  font-family: var(--display);
+  font-weight: 650;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  transform-origin: 0 0;
+  opacity: 0;
+}
+#root:has(.nav.is-open) .name-rail {
+  visibility: hidden;
+}
+
+/* the large project panels: each holds while the next slides over it */
+.deck-item {
+  margin-bottom: 18px;
+}
+.moves .deck-item {
+  position: sticky;
+}
+.moves .deck-item + .deck-item .spot {
+  box-shadow: 0 -24px 60px -20px rgba(3, 5, 12, 0.85);
+}
+
+.moves .timeline::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(var(--read, 0));
+  transform-origin: top;
+}
+.tl-item::before {
+  z-index: 1;
+  transition: background 0.25s, border-color 0.25s;
+}
+.moves .tl-item:not(.is-read)::before {
+  border-color: #3a4568;
+}
+.moves .tl-item.is-read::before {
+  background: var(--accent);
+}
+
+/* buttons give a little when pressed */
+.btn,
+.nav-cta,
+.p-links a,
+.to-top,
+.contact-link,
+.gd-opt {
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.btn, .nav-cta, .p-links a, .to-top, .contact-link, .gd-opt):active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+
+/* Opening a project slides its page in from the right, like the next screen in an app; coming back slides it
+   away again. This file holds the way back, case.css the way in. Browsers without view transitions just
+   change page. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-group(root) {
+    animation-duration: 0.5s;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.5s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root) {
+    z-index: 1;
+    animation-name: screen-leave;
+  }
+  ::view-transition-new(root) {
+    animation-name: screen-uncover;
+  }
+}
+@keyframes screen-leave {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes screen-uncover {
+  from {
+    transform: translateX(-24%);
+    filter: brightness(0.5);
+  }
+}
+@keyframes screen-enter {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes screen-cover {
+  to {
+    transform: translateX(-24%);
+    filter: brightness(0.5);
+  }
+}
+
 /* splatcore's scene is the picture, not a backdrop, so it gets its own space: above the text on
    phones, to the right of it on wider screens */
 @container tour (min-width: 560px) {
@@ -1969,6 +2106,7 @@ a:hover .arrow {
 }
 .knot-controls {
   position: relative;
+  visibility: hidden; /* until the scene is ready (src/knot.js) */
 }
 .knot-controls label:first-child {
   display: flex;

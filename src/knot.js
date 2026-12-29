@@ -65,6 +65,7 @@ export function startKnot(root) {
   }
 
   let stopped = false
+  const controls = root.querySelector('.knot-controls')
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, preserveDrawingBuffer: true })
   const start = async () => {
     let shots = null
@@ -155,9 +156,11 @@ export function startKnot(root) {
 
     pack(done, done, 0); draw()
     scene.classList.add('live')
-    root.querySelector('.knot-controls').hidden = false
+    controls.style.visibility = 'visible'
   }
-  if (gl) start().catch(() => {})
+  // The slider's space is reserved from the start so nothing shifts when it appears; no scene, no slider
+  if (gl) start().catch(() => (controls.hidden = true))
+  else controls.hidden = true
   return () => {
     stopped = true
   }

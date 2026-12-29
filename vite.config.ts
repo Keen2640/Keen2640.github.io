@@ -16,11 +16,21 @@ const stalePage = (): Plugin => ({
   },
 })
 
+// Hold the first frame until the page's script has run (it draws the whole page), so a page that slides in
+// during a page transition is never an empty one.
+const scriptBeforePaint = (): Plugin => ({
+  name: 'script-before-paint',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) => html.replace(/<script type="module"(?=[^>]*src=)/g, '<script type="module" blocking="render"'),
+  },
+})
+
 // BASE_PATH is set by the GitHub Pages workflow. For the keen2640.github.io user site (and any custom domain
 // added later) it is "/".
 export default defineConfig({
   base: process.env.BASE_PATH || '/',
-  plugins: [react(), stalePage()],
+  plugins: [react(), stalePage(), scriptBeforePaint()],
   build: {
     rollupOptions: {
       // One HTML entry per page: the portfolio and each case study.

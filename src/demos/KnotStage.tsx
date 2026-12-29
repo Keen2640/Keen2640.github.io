@@ -29,7 +29,7 @@ export function KnotStage() {
         />
         <canvas aria-hidden />
       </div>
-      <div className="knot-controls" hidden>
+      <div className="knot-controls">
         <label htmlFor="train">
           Drag the slider to train it <output id="readout">Step 3,000 of 3,000</output>
         </label>

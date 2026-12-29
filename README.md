@@ -4,7 +4,9 @@ Personal site for Aniketh Sriramoju, live at https://keen2640.github.io: CS at U
 
 Built with React, TypeScript and Vite. The hero shows the 3D scene that
 [splatcore](https://github.com/Keen2640/splatcore) trained, drawn with WebGL2 (`src/knot.js`). Drag it to look around, or
-move the slider to go back through training. Nothing on the site moves by itself.
+move the slider to go back through training. Nothing on the site moves by itself. The page does
+  answer the visitor: scrolling carries the name into the top bar and stacks the project panels (`src/motion.ts`),
+  and opening a project slides its page in.
 
 ## Run it
 
