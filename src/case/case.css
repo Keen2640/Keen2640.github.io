@@ -622,3 +622,14 @@
 .cs .gd-opt.is-on .gd-peak {
   color: var(--dim);
 }
+
+/* the way in: this page slides over the one before it (the way back is in index.css) */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    z-index: auto;
+    animation-name: screen-cover;
+  }
+  ::view-transition-new(root) {
+    animation-name: screen-enter;
+  }
+}

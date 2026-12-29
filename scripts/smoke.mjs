@@ -4,6 +4,7 @@
 //   - nothing is cut off at phone (375 px) and desktop (1280 px) widths
 //   - accessibility: no serious or critical axe-core problems, a working skip link, visible keyboard focus
 //   - nothing moves by itself: no CSS animations, no autoplaying video
+//   - the page answers scrolling (name into the bar, panels stack), Back returns to the same spot, reduced motion turns it off
 //   - the homepage's 3D scene draws, turns and trains, and the ember-gs chart switches
 //   - somebody holding the previous version after an update gets the new page, not a blank one
 //   - the resume downloads as a real PDF under a clear file name, and the video plays when asked to
@@ -116,7 +117,7 @@ try {
 
   // Accessibility. Reduced motion so axe sees settled colors, not mid-fade frames
   // (the site honours prefers-reduced-motion), after scrolling so lazy sections render.
-  for (const path of PAGES) for (const width of [375, 1280]) {
+  await Promise.all(PAGES.flatMap((path) => [375, 1280].map(async (width) => {
     const label = `a11y ${path} ${width}px`
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
     await page.goto(base + path, { waitUntil: 'networkidle' })
@@ -156,7 +157,7 @@ try {
       fail(`${label}: the second focusable element shows no focus outline`)
     }
     await page.close()
-  }
+  })))
 
   // A visit loads nothing from other sites, and not the video until someone presses play.
   {
@@ -241,6 +242,55 @@ try {
     await page.close()
   }
 
+  // Movement: it follows the scrollbar, and with reduced motion the page is an ordinary one
+  await Promise.all([375, 1280].flatMap((width) => ['no-preference', 'reduce'].map(async (reducedMotion) => {
+    const label = `movement ${width}px ${reducedMotion}`
+    const still = reducedMotion === 'reduce'
+    const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion })
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    const to = async (y) => {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), y)
+      await page.waitForTimeout(150)
+    }
+    const shown = () => page.evaluate(() => ['.hero-name .line-in', '.name-rail .line-in', '.brand-word'].map((s) => {
+      const all = [...document.querySelectorAll(s)]
+      return all.length > 0 && all.every((e) => getComputedStyle(e).opacity === '1')
+    }).join())
+    const top = await shown()
+    await to(60)
+    const between = await shown()
+    await to(700)
+    const past = await shown()
+    const want = still ? ['true,false,true', 'true,false,true', 'true,false,true'] : ['true,false,false', 'false,true,false', 'false,false,true']
+    if ([top, between, past].join(' ') !== want.join(' ')) fail(`${label}: the name shows as ${[top, between, past].join(' ')}, want ${want.join(' ')}`)
+
+    // 200 px before the second panel reaches the bar: the first one is held, so it overlaps
+    const second = await page.evaluate(() => {
+      const a = document.querySelector('.deck-item')
+      return a.parentElement.getBoundingClientRect().top + window.scrollY + a.offsetHeight + parseFloat(getComputedStyle(a).marginBottom)
+    })
+    await to(second - 284)
+    const overlap = await page.evaluate(() => {
+      const [a, b] = document.querySelectorAll('.deck-item')
+      return a.getBoundingClientRect().bottom - b.getBoundingClientRect().top
+    })
+    if (still ? overlap > 0 : overlap < 100) fail(`${label}: panels overlap by ${Math.round(overlap)}px`)
+
+    // Into a project and back: the same spot on the homepage
+    await to(second - 640) // the first panel's links in view, and the page at rest
+    const link = page.locator('.featured .p-links a').first()
+    await page.evaluate(() => addEventListener('pagehide', () => sessionStorage.setItem('left-at', String(window.scrollY))))
+    await link.click()
+    await page.waitForURL('**/projects/nextrun/')
+    await page.locator('.cs-back').click()
+    await page.waitForURL(base + '/')
+    await page.waitForTimeout(900)
+    const [before, after] = await page.evaluate(() => [Number(sessionStorage.getItem('left-at')), window.scrollY])
+    if (before < 1000) fail(`${label}: did not record where the homepage was left (${before}px)`)
+    if (Math.abs(after - before) > 5) fail(`${label}: Back lands at ${after}px instead of ${before}px`)
+    await page.close()
+  })))
+
   // The NextRun video plays when asked to (H.264 is missing from some Chromium builds: skip it there)
   for (const path of ['/', '/projects/nextrun/']) {
     const page = await browser.newPage()
@@ -293,4 +343,4 @@ if (failures.length) {
   for (const f of failures) console.error('  - ' + f)
   process.exit(1)
 }
-console.log(`smoke test passed: ${PAGES.length} pages at 2 widths, pictures, links, accessibility, nothing moving by itself, 3D scene, chart, old-copy recovery, resume, video, link previews, Tesla key, /callback/, /ember-gs/`)
+console.log(`smoke test passed: ${PAGES.length} pages at 2 widths, pictures, links, accessibility, nothing moving by itself, movement on scroll, 3D scene, chart, old-copy recovery, resume, video, link previews, Tesla key, /callback/, /ember-gs/`)

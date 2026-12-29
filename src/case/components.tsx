@@ -1,5 +1,5 @@
 // Building blocks shared by the case-study pages.
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 
 export const BASE = import.meta.env.BASE_URL
 
@@ -63,6 +63,14 @@ export function Stats({ items }: { items: { value: string; label: string; detail
   )
 }
 
+// Coming from the homepage, "back" returns to the spot you left; opened any other way it is a normal link.
+function back(e: MouseEvent) {
+  const from = document.referrer.split('#')[0]
+  if (e.metaKey || e.ctrlKey || e.shiftKey || location.hash || history.length < 2 || from !== location.origin + BASE) return
+  e.preventDefault()
+  history.back()
+}
+
 // Skip link, top bar (back to the portfolio, code link) and the <main> landmark.
 export function CaseShell({ code, kicker, title, children }: { code: string; kicker: string; title: string; children: ReactNode }) {
   return (
@@ -71,7 +79,7 @@ export function CaseShell({ code, kicker, title, children }: { code: string; kic
         Skip to content
       </a>
       <header className="cs-top">
-        <a className="cs-back" href={BASE}>
+        <a className="cs-back" href={BASE} onClick={back}>
           ← Aniketh Sriramoju
         </a>
         <a className="cs-code" href={code} target="_blank" rel="noreferrer">

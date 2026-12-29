@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { KnotStage } from './demos/KnotStage'
 import { GridDemo } from './demos/GridDemo'
 import { EpicsViz, JobFitViz } from './demos/ProjectViz'
 import { coursework, experience, measures, nextrun, profile, projects, skills, type Project } from './data'
 import { LoopClip } from './demos/LoopClip'
 import { SplatDemo } from './demos/SplatDemo'
+import { startMotion } from './motion'
 
 const SECTIONS = [
   { id: 'about', label: 'About' },
@@ -31,10 +32,10 @@ function SectionHead({ n, kicker, title }: { n: string; kicker: string; title: R
 function useActiveSection() {
   const [active, setActive] = useState('')
   useEffect(() => {
-    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[]
+    const els = ['top', ...SECTIONS.map((s) => s.id)].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[]
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id)
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id === 'top' ? '' : e.target.id)
       },
       { rootMargin: '-45% 0px -50% 0px' },
     )
@@ -63,23 +64,42 @@ function Nav() {
     return () => window.removeEventListener('scroll', on)
   }, [])
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
+    document.documentElement.style.overflow = open ? 'hidden' : ''
   }, [open])
+  // One highlight that glides to the section you're in
+  const links = useRef<HTMLUListElement>(null)
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null)
+  useLayoutEffect(() => {
+    const place = () => {
+      const a = links.current?.querySelector<HTMLElement>('.is-active')
+      if (a) setPill({ x: a.offsetLeft, w: a.offsetWidth })
+    }
+    place()
+    document.fonts.ready.then(place)
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [active])
   return (
     <header className={`nav ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
       <div className="nav-inner">
         <a href="#top" className="brand" onClick={() => setOpen(false)}>
           <span className="brand-mark">AS</span>
-          <span className="brand-name">Aniketh Sriramoju</span>
+          <span className="brand-name">
+            <span className="brand-word">{profile.first}</span> <span className="brand-word">{profile.last}</span>
+          </span>
         </a>
         <nav aria-label="Sections" className="nav-menu">
-          <ul className="nav-links">
+          {pill && (
+            <span
+              className="nav-pill"
+              aria-hidden
+              style={{ transform: `translateX(${pill.x}px)`, width: pill.w, opacity: active ? 1 : 0 }}
+            />
+          )}
+          <ul className="nav-links" ref={links}>
             {SECTIONS.map((s, i) => (
               <li key={s.id}>
                 <a href={`#${s.id}`} className={active === s.id ? 'is-active' : ''} onClick={() => setOpen(false)}>
-                  {active === s.id && (
-                    <span className="nav-pill" aria-hidden />
-                  )}
                   <span className="nav-n">0{i + 1}</span>
                   {s.label}
                 </a>
@@ -426,13 +446,21 @@ function Work() {
     <section id="work" className="section">
       <div className="wrap">
         <SectionHead n="02" kicker="Selected work" title={<>Things I built. <em>Some of them you can play with.</em></>} />
-        <Featured />
-        <DemoPanel p={byId('splatcore')} title="8,000 random blobs, trained into a 3D scene" flip>
-          <SplatDemo />
-        </DemoPanel>
-        <DemoPanel p={byId('ember-gs')} title="What happens when a million EVs charge at once">
-          <GridDemo />
-        </DemoPanel>
+        <div className="deck">
+          <div className="deck-item">
+            <Featured />
+          </div>
+          <div className="deck-item">
+            <DemoPanel p={byId('splatcore')} title="8,000 random blobs, trained into a 3D scene" flip>
+              <SplatDemo />
+            </DemoPanel>
+          </div>
+          <div className="deck-item">
+            <DemoPanel p={byId('ember-gs')} title="What happens when a million EVs charge at once">
+              <GridDemo />
+            </DemoPanel>
+          </div>
+        </div>
         <div className="pc-grid">
           {rest.map((p) => (
             <ProjectCard key={p.id} p={p} extra={p.id === 'jobfit' ? <JobFitViz /> : p.id === 'epics' ? <EpicsViz /> : undefined} />
@@ -577,6 +605,7 @@ function Contact() {
 }
 
 export default function App() {
+  useLayoutEffect(startMotion, [])
   return (
     <>
       <a className="skip" href="#about">
