@@ -5,11 +5,11 @@ import { headline, singleCar, sources, stressTable, yearTable } from './emberGsD
 
 export default function EmberGs() {
   return (
-    <CaseShell code={sources.repo} kicker="Case study · ember-gs" title="A million EVs, one grid: the herding problem">
+    <CaseShell code={sources.repo} kicker="ember-gs, a charging planner for a real Tesla" title="What happens when a million EVs charge at once">
         <p className="cs-lede">
           Charging an electric car when power is cheap saves its owner money. But if a million cars follow the same
           cheap hours, they create a new spike on the grid. I simulated a million EVs on real Texas (ERCOT) nights and
-          compared four ways to charge them, including a decentralized coordination algorithm.
+          compared four ways to charge them.
         </p>
 
         <Stats items={headline} />
@@ -82,7 +82,7 @@ export default function EmberGs() {
             Before the fleet, I optimized a single car against a full year of 15-minute Dallas prices, trained on 2024
             and tested once on 2025. Day-ahead market prices beat a fixed off-peak schedule by 8.5%. A gradient-boosted
             forecaster added only 0.2 points more: by evening, the market has already priced in what can be known. That
-            honest negative result is what pointed the project toward the fleet.
+            result is what pointed the project toward the fleet.
           </p>
           <Table caption="One car in Dallas, 2025 (30 kWh a night, wholesale prices)" {...singleCar} />
         </section>

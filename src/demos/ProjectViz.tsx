@@ -30,33 +30,3 @@ export function JobFitViz() {
     </div>
   )
 }
-
-// EPICS: four separate workflows folded into one dashboard for a 50-person team (resume).
-export function EpicsViz() {
-  return (
-    <div className="viz merge" role="img" aria-label="Four separate workflows merged into one dashboard for 50 team members">
-      <div className="merge-sheets" aria-hidden>
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="sheet" style={{ transform: `translate(${(3 - i) * 26}px, ${(3 - i) * -4}px)`, opacity: i === 3 ? 1 : 0.55 }}>
-            <span />
-            <span />
-            <span />
-          </div>
-        ))}
-        <div className="merge-label">4 workflows</div>
-      </div>
-      <div className="merge-arrow" aria-hidden>
-        →
-      </div>
-      <div className="dash" aria-hidden>
-        <div className="dash-bar" />
-        <div className="dash-grid">
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} />
-          ))}
-        </div>
-        <div className="merge-label">1 dashboard · 50 members</div>
-      </div>
-    </div>
-  )
-}

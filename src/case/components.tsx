@@ -1,5 +1,5 @@
 // Building blocks shared by the case-study pages.
-import type { CSSProperties, MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 
 export const BASE = import.meta.env.BASE_URL
 
@@ -47,16 +47,14 @@ export function Figure({ dir, src, alt, caption }: { dir: string; src: string; a
 
 export function Stats({ items }: { items: { value: string; label: string; detail?: string }[] }) {
   return (
-    <ul
-      className="cs-stats"
-      aria-label="Headline results"
-      style={{ '--cols': items.length <= 4 ? items.length : 3 } as CSSProperties}
-    >
+    <ul className="cs-stats" aria-label="Main results">
       {items.map((h) => (
         <li key={h.label}>
           <span className="cs-stat-v">{h.value}</span>
-          <span className="cs-stat-l">{h.label}</span>
-          {h.detail && <span className="cs-stat-d">{h.detail}</span>}
+          <span className="cs-stat-l">
+            {h.label}
+            {h.detail && <span className="cs-stat-d">{h.detail}</span>}
+          </span>
         </li>
       ))}
     </ul>

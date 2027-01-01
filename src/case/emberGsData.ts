@@ -15,7 +15,6 @@ export const headline = [
   { value: '45%', label: 'lower peak EV load', detail: 'coordinated vs. every car chasing the cheapest hours, 2025 average' },
   { value: '58%', label: 'smaller 15-minute jumps', detail: 'largest EV ramp, 2.67 vs. 6.40 GW' },
   { value: '364/364', label: 'nights it won', detail: 'lower EV peak than independent price-chasing on every night' },
-  { value: '100%', label: 'of energy delivered', detail: 'every car fully charged by departure, every strategy' },
 ]
 
 

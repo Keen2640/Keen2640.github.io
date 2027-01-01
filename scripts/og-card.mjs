@@ -14,14 +14,14 @@ const H = 630
 // Card layout on top of the hero: no navigation or buttons, the name and the 3D scene side by side,
 // and the site's address along the bottom.
 const CARD_CSS = `
-  header, .skip, .hero-actions, .knot-controls, .knot-cap, .hero-strip,
+  header, .skip, .hero-actions, .knot-controls, .knot-cap, .hero-ask,
   section:not(.hero), footer { display: none !important; }
   html, body { overflow: hidden !important; }
   .hero { min-height: 0 !important; height: ${H}px !important; padding: 64px 0 0 !important; margin: 0 !important;
           box-sizing: border-box; justify-content: flex-start !important; }
   .hero .wrap { padding-left: 72px !important; padding-right: 72px !important; } /* room for previews that crop the edges */
-  .og-url { position: fixed; left: 72px; bottom: 44px; font: 500 22px "JetBrains Mono Variable", monospace;
-            letter-spacing: .02em; color: #8fb0ff; }
+  .og-url { position: fixed; left: 72px; bottom: 44px; font: 500 22px "Inter Variable", sans-serif;
+            color: #8fb0ff; }
 `
 
 const { base, close } = await serveDist()
