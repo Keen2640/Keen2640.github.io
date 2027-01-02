@@ -203,7 +203,7 @@ try {
   {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
     await page.goto(base + '/', { waitUntil: 'networkidle' })
-    const links = page.locator('a[download]')
+    const links = page.locator('a[download]:visible')
     const n = await links.count()
     if (n < 2) fail(`resume: ${n} download links, want one at the top and one at the bottom`)
     for (let i = 0; i < n; i++) {

@@ -7,8 +7,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  font-family: var(--mono);
-  font-size: 13px;
+  font-size: 15px;
 }
 .cs-top a {
   color: var(--dim);
@@ -24,10 +23,8 @@
   padding: 40px var(--pad) 96px;
 }
 .cs-kicker {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--accent);
-  letter-spacing: 0.04em;
+  font-size: 16px;
+  color: var(--accent-2);
   margin: 0 0 12px;
 }
 .cs h1 {
@@ -64,7 +61,7 @@
   text-decoration-thickness: 1px;
 }
 .cs code {
-  font-family: var(--mono);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.88em;
   background: var(--panel);
   padding: 2px 6px;
@@ -84,42 +81,41 @@
 .cs-stats {
   list-style: none;
   padding: 0;
-  margin: 36px 0 0;
-  display: grid;
-  /* phones: 2 per row; wider: --cols per row, set from the tile count (4 -> 4, 5 -> 3 + 2) */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (min-width: 720px) {
-  .cs-stats {
-    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-  }
+  margin: 32px 0 0;
 }
 .cs-stats li {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 172px 1fr;
+  gap: 20px;
+  align-items: baseline;
+  padding: 13px 0;
+  border-top: 1px solid var(--line-2);
+}
+.cs-stats li:last-child {
+  border-bottom: 1px solid var(--line-2);
 }
 .cs-stat-v {
   font-family: var(--display);
-  font-size: clamp(22px, 3.2vw, 30px);
-  white-space: nowrap; /* never split a number like 2,045→434 across lines */
+  font-size: 30px;
   font-weight: 600;
-  color: var(--text);
+  letter-spacing: -0.03em;
+  white-space: nowrap; /* never split a number like 2,045→434 across lines */
   line-height: 1.1;
 }
-.cs-stat-l {
-  font-size: 14px;
-  color: var(--text);
-}
 .cs-stat-d {
-  font-size: 12.5px;
-  color: var(--mute);
+  display: block;
+  font-size: 14px;
+  color: var(--dim);
   line-height: 1.45;
+}
+@media (max-width: 520px) {
+  .cs-stats li {
+    grid-template-columns: 128px 1fr;
+    gap: 14px;
+  }
+  .cs-stat-v {
+    font-size: 23px;
+  }
 }
 
 .cs-figure {
@@ -367,7 +363,6 @@
   transform: translateX(calc(var(--c) * 100cqw));
 }
 .ev-val {
-  font-family: var(--mono);
   font-size: 13px;
   text-align: right;
   white-space: nowrap;
@@ -382,7 +377,6 @@
   grid-template-columns: 10.5rem 1fr 6.6rem;
   gap: 14px;
   padding: 0 10px;
-  font-family: var(--mono);
   font-size: 11px;
   color: var(--mute);
 }
@@ -479,7 +473,6 @@
   border-radius: 2px;
 }
 .ev-count {
-  font-family: var(--mono);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -550,7 +543,6 @@
   white-space: nowrap; /* short titles: one line at every width, so switching never shifts the chart */
 }
 .yc-when {
-  font-family: var(--mono);
   font-size: 13px;
   color: var(--text);
   white-space: nowrap;

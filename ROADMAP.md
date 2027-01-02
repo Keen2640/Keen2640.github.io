@@ -24,6 +24,9 @@ next one too. Add new ideas at the bottom of the right list.
 - **Keep the look the owner likes**: the dark navy theme, the layout and the demos stay.
   The owner rejected a plain redesign twice and also rejected the self-playing
   animations, the basketball court game, the tour and the fake terminal.
+- **No template look.** The owner wants it to read as made by a person. Keep out: numbered section labels, two-tone
+  slogan headings, pill tags and badges, tiny uppercase or monospace labels, glows, gradient text, background grids,
+  cards that follow the mouse, rows of stat tiles, and drawings of made-up dashboards. Headings say what the section is.
 - **Make projects playable.** New work should favor real, interactive demos built from
   committed results over more text.
 - Write copy plainly and in first person; avoid filler phrases.
